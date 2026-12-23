@@ -179,13 +179,16 @@ input[type=range]{width:100%;accent-color:var(--blue);height:30px}
 .steps{list-style:none;padding:0;margin:24px 0;display:grid;gap:16px}
 .steps li{display:grid;grid-template-columns:24px 1fr;gap:12px;font-size:15px;opacity:.25;transition:opacity .4s}
 .steps li.on{opacity:1}
+.ck{box-sizing:border-box;line-height:0}
+.done .ck::after,.ok .ck::after,.err .ck::after{content:"";display:block;width:14px;height:14px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.8 7.3 5.7 10.200 11.200 4'/%3E%3C/svg%3E")}
+.err .ck::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M7 2.500v5M7 11.300v.01'/%3E%3C/svg%3E")}
 .steps .ck{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;transition:.3s}
 .steps li.done .ck{background:var(--ok);border-color:var(--ok);color:#fff}
 .steps li.on:not(.done) .ck{border-color:var(--blue);border-top-color:transparent;animation:spin .8s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .steps small{display:block;color:var(--mut);font-size:13px}
-.skel{height:64px;border-radius:14px;background:linear-gradient(90deg,var(--soft) 30%,var(--line) 50%,var(--soft) 70%);background-size:300% 100%;animation:sh 1.4s infinite;margin-bottom:10px}
-@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+.skel{height:64px;border-radius:14px;background:var(--line);animation:sh 1.2s ease-in-out infinite alternate;margin-bottom:10px}
+@keyframes sh{from{opacity:.35}to{opacity:.8}}
 </style>
 
 <style>
@@ -819,7 +822,7 @@ async function think(){
   const r=++run;
   const S=!T.cur?[['Reading your window',`${wl(T.W0)} to ${wl(T.W1)} · ${hm(HRS())}`],[`Measuring ${T.from} to ${T.n}`,`${Math.round(T.w.km).toLocaleString('en-IN')} km · about ${about(T.w.h)} by ${V()}`],['Looking for places worth your time',T.spots.length?`Read ${T.found} Wikipedia pages near ${T.n}, kept ${T.spots.length}`:'Nothing loaded, so your days stay open'],['Working back from your deadline',`Home by ${dn(T.b.arr)} ${tm(T.b.arr)}, ${about(spare()/60)} to spare`],['Added what most apps leave out',`${T.cab}s from the ${HUB()}, entry fees and food`]]:[['Reading your window','Sat 3:00 pm to Mon 4:30 am · 37 h 30 m'],['Checked 42 buses between Delhi and Rishikesh','7 leave after 3 pm and get you back before 4:30 am'],['Looked at 26 stays near Laxman Jhula','Kept 3 that accept check-in after midnight'],['Rafting on Sunday morning',`Calmer water, 12 seats left`],['Added what most apps leave out','Autos from the bus stand and the ashram entry fee']];
   go(`<div class="scr fade"><div class="think"><svg viewBox="0 0 320 70" width="100%" height="70" fill="none" style="color:var(--blue)"><path d="M6 60C80 60 90 14 160 20s90 34 150 6" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 6"/><g><path d="M-9 -7 9 0 -9 7 -5 0z" fill="currentColor"/><animateMotion dur="3.2s" repeatCount="indefinite" rotate="auto" path="M6 60C80 60 90 14 160 20s90 34 150 6"/></g></svg><span class="small">Building your plan</span><h2>Fitting ${T.n} into ${H2(HRS())} hours</h2>
-  <ul class="steps">${S.map(s=>`<li><span class="ck">✓</span><div>${s[0]}<small>${s[1]}</small></div></li>`).join('')}</ul>
+  <ul class="steps">${S.map(s=>`<li><span class="ck"></span><div>${s[0]}<small>${s[1]}</small></div></li>`).join('')}</ul>
   <div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:92%"></div>
   <button class="small" id="skip" style="padding:10px 0">Skip</button></div></div>`);
   $('#skip').onclick=()=>{run++;plan();};
@@ -955,7 +958,7 @@ function review(){
 async function book(){
   const r=++run,L=bookables();
   go(`<div class="scr fade"><div class="pad"><span class="small">Booking</span><h2>Locking in your trip</h2><div id="bl" style="margin-top:14px">${L.map((x,i)=>`<div class="bstep" id="b${i}"><span class="ck"></span><div>${x.ti}<small>Waiting</small></div></div>`).join('')}</div><div id="res"></div></div></div>`);
-  const set=(i,cls,msg)=>{const e=$('#b'+i);e.className='bstep '+cls;e.querySelector('small').textContent=msg;e.querySelector('.ck').textContent=cls==='ok'?'✓':cls==='err'?'!':'';if(cls!=='run')hap(cls);};
+  const set=(i,cls,msg)=>{const e=$('#b'+i);e.className='bstep '+cls;e.querySelector('small').textContent=msg;if(cls!=='run')hap(cls);};
   const si=L.findIndex(x=>x.ic==='stay');
   for(let i=0;i<L.length;i++){
     set(i,'run','Booking…');await sleep(1100);if(r!==run)return;
