@@ -241,7 +241,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:30px}
 .pad h2{font-size:30px;margin:6px 0 4px}
 .li{display:flex;justify-content:space-between;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);font-size:15px}
 .li span{color:var(--mut);font-size:13px;display:block}
-.li b{white-space:nowrap}
+.li>b{white-space:nowrap;flex-shrink:0}
 .note{background:var(--soft);border-radius:14px;padding:14px;font-size:14px;margin:16px 0}
 .bstep{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:12px 0;font-size:15px;align-items:start}
 .bstep .ck{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-size:14px;font-weight:900}
@@ -508,6 +508,10 @@ const offers=[
 {code:'RAFT100',t:'₹100 off your first activity booking',v:()=>st.raft&&st.depth!=='bare'?100:0}
 ];
 const best=()=>offers.reduce((b,o,i)=>o.v()>offers[b].v()?i:b,0);
+const nowSum=()=>bookables().reduce((a,x)=>a+x.pr,0);
+const later=()=>costs().total-nowSum();
+const laterTxt=()=>{const l=later();return `${inr(l)}–${inr(l+Math.max(50,Math.round(l/500)*50))}`;};
+const laterWhat=()=>st.depth==='bare'?'Autos to and from the bus stand':'Autos, entry fees and food';
 const disc=()=>st.coupon>=0&&offers[st.coupon]?offers[st.coupon].v():0;
 function review(){
   run++;const c=costs(),L=bookables();
@@ -515,7 +519,7 @@ function review(){
   go(`<div class="top"><button class="ib" id="bk" aria-label="Back to plan">${I.back}</button><div class="t">Review<span class="s">Rishikesh · Sat to Mon</span></div></div>
   <div class="scr fade" id="rv"><div class="pad"><h2>${L.length} bookings, one tap</h2><p class="small">Pay once. I book each piece and tell you as each one confirms.</p>
   ${L.map(x=>`<div class="li"><div>${x.ti}<span>${x.su}</span></div><b>${inr(x.pr)}</b></div>`).join('')}
-  <div class="li"><div>Autos, entry fees and food<span>Paid there · already in your total</span></div><b>${inr(c.total-L.reduce((a,x)=>a+x.pr,0))}</b></div>
+  <div class="li"><div>${laterWhat()}<span>Approx. · you pay this on the trip, not now</span></div><b>${laterTxt()}</b></div>
   <div class="offs"><h4>Offers</h4><p class="small" style="margin:0">I checked every offer for this trip and applied the one that saves you most. One code per booking.</p><div id="ol"></div>
   <form class="code" id="cf"><input id="cin" placeholder="Have a code?" aria-label="Coupon code" autocomplete="off"><button>Apply</button></form><div class="cmsg" id="cm"></div></div>
   <div class="note" style="display:grid;grid-template-columns:22px 1fr;gap:10px"><span style="color:var(--blue)">${I.wheel}</span><span>You stay at the wheel: nothing books until you tap Pay. Free cancellation on buses and stay until Fri 6 pm. If anything fails while booking, I swap only that piece and keep the rest.</span></div>
@@ -524,8 +528,8 @@ function review(){
   const draw=()=>{
     const b=best(),d=disc(),t=c.total-d;
     $('#ol').innerHTML=offers.map((o,i)=>{const v=o.v();return`<button type="button" class="off${i===st.coupon?' on':''}${v?'':' no'}" data-o="${i}"><span class="rd"></span><span><code>${o.code}</code>${i===b?'<span class="best">Best for this trip</span>':''}<span class="small" style="display:block">${v?o.t:'Not valid: no activity in this plan'}</span></span><span class="sv">${v?'−'+inr(v):''}</span></button>`;}).join('');
-    $('#sum').innerHTML=`<div class="li"><div>All-in price</div><b>${inr(c.total)}</b></div>${d?`<div class="li save"><div>${offers[st.coupon].code}</div><b>−${inr(d)}</b></div>`:''}<div class="li" style="border:0"><div><b>You pay</b>${d?`<span class="save">You save ${inr(d)}</span>`:''}</div><b style="font-size:22px">${inr(t)}</b></div>`;
-    $('#pay').textContent=`Pay and book · ${inr(t)}`;
+    $('#sum').innerHTML=`<div class="li"><div>All-in price<span>Counts trip spending from ${inr(later())}</span></div><b>${inr(c.total)}</b></div>${d?`<div class="li save"><div>${offers[st.coupon].code}</div><b>−${inr(d)}</b></div><div class="li"><div>All-in after offer</div><b>${inr(t)}</b></div>`:''}<div class="li"><div><b>Pay now</b><span>${st.raft&&st.depth!=='bare'?'Buses, stay and rafting':'Buses and stay'}${d?`, after ${inr(d)} off`:''}</span></div><b style="font-size:22px">${inr(nowSum()-d)}</b></div><div class="li" style="border:0"><div><b>Keep for the trip</b><span>Approx. Auto fares${st.depth==='bare'?'':' and food'} can vary a little</span></div><b>${laterTxt()}</b></div>`;
+    $('#pay').textContent=`Pay ${inr(nowSum()-d)} now and book`;
     $('#ol').querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>{const i=+x.dataset.o;if(!offers[i].v())return toast('That offer needs an activity in the plan.');st.coupon=st.coupon===i?-1:i;$('#cm').textContent='';draw();if(st.coupon===i&&i!==b)toast(`This saves ${inr(offers[b].v()-offers[i].v())} less than ${offers[b].code}, but it's your call.`);});
   };
   draw();
@@ -558,8 +562,8 @@ async function book(){
   await sleep(600);if(r===run)done();
 }
 function done(){
-  run++;const c=costs();
-  go(`<div class="scr fade"><div class="pad"><div class="fin" style="position:relative;overflow:hidden"><svg viewBox="0 0 120 80" width="120" height="80" fill="none" style="position:absolute;right:8px;top:8px;color:#9cc8ff"><path d="M4 74C40 70 50 30 90 30" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 5" stroke-width="1.5"/><g transform="translate(88 14) rotate(14)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M0 12 26 0 17 26 12 15z"/><path d="M12 15 26 0"/></g></svg><span class="small" style="color:#9cc8ff">All booked</span><h2>You're going to Rishikesh</h2><p>${inr(c.total-disc())} paid${disc()?`, ${inr(disc())} saved with ${offers[st.coupon].code}`:''} · back in Delhi Mon 4:05 am, 25 minutes before you need to be.</p>
+  run++;
+  go(`<div class="scr fade"><div class="pad"><div class="fin" style="position:relative;overflow:hidden"><svg viewBox="0 0 120 80" width="120" height="80" fill="none" style="position:absolute;right:8px;top:8px;color:#9cc8ff"><path d="M4 74C40 70 50 30 90 30" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 5" stroke-width="1.5"/><g transform="translate(88 14) rotate(14)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M0 12 26 0 17 26 12 15z"/><path d="M12 15 26 0"/></g></svg><span class="small" style="color:#9cc8ff">All booked</span><h2>You're going to Rishikesh</h2><p>${inr(nowSum()-disc())} paid${disc()?`, ${inr(disc())} saved with ${offers[st.coupon].code}`:''}. Keep about ${laterTxt()} for the trip. Back in Delhi Mon 4:05 am, 25 minutes before you need to be.</p>
   <div class="cd"><div><b>2</b><span>days</span></div><div><b>16</b><span>hours</span></div><div><b>22</b><span>min to the bus</span></div></div></div>
   <div class="note">I'll keep an eye on your bus and the weather. If something changes before Saturday, I'll suggest a fix and wait for your OK.</div>
   ${blocks().map(x=>`<div class="li"><div>${x.ti}<span>${x.d} ${x.t}</span></div><b>${x.pr?inr(x.pr):''}</b></div>`).join('')}
