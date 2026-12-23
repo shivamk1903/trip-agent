@@ -21,7 +21,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 <body>
 
 <style>
-.wrap{max-width:1100px;margin:0 auto;padding:40px 24px 56px;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:56px;align-items:start}
+.wrap{max-width:1100px;margin:0 auto;padding:40px 24px 56px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:56px;align-items:start}
 .side h1{font-size:44px;margin-bottom:18px}
 .side p{color:var(--mut);max-width:46ch;margin:0 0 14px}
 .side .meta{font-size:14px;color:var(--mut);margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
@@ -32,7 +32,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .side li i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--blue2);color:var(--blue);display:grid;place-items:center;font-weight:900;font-size:13px}
 .hint{font-size:13px;color:var(--mut);text-align:center;margin-top:14px}
 .hint button{color:var(--blue);font-weight:700;padding:6px}
-@media(max-width:900px){.wrap{grid-template-columns:1fr;gap:24px;padding:20px 12px 40px}.side h1{font-size:34px}.side ul{display:none}.phone{margin:0 auto}}
+@media(max-width:900px){.wrap{grid-template-columns:1fr;gap:24px;padding:20px 12px 40px}.side h1{font-size:34px}.side ul{display:none}.wrap{padding:20px 8px 40px}.side{padding:0 8px}}
 </style>
 <div class="wrap">
 <section class="side">
@@ -50,9 +50,20 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 
 <div>
 <style>
-.phone{width:390px;max-width:100%;height:820px;max-height:calc(100vh - 40px);min-height:640px;background:var(--bg);border-radius:44px;border:10px solid light-dark(#0f1b2d,#000);position:relative;overflow:hidden;box-shadow:0 30px 80px -30px rgba(11,31,58,.45);display:flex;flex-direction:column}
-@media(max-width:480px){.phone{border-radius:0;border:0;height:calc(100vh - 80px);box-shadow:none}}
-.bar{height:34px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 26px;font-size:13px;font-weight:700}
+.device{position:relative;width:425px;height:880px;padding:3px 4px;margin:0 auto;zoom:var(--fit,1)}
+.phone{width:417px;height:874px;background:var(--bg);border-radius:66px;border:12px solid #05070b;outline:3px solid #59616d;position:relative;overflow:hidden;box-shadow:0 30px 60px -24px rgba(11,31,58,.5);display:flex;flex-direction:column}
+.key{position:absolute;width:4px;background:#59616d;border-radius:2px}
+.key.l{left:-2px}.key.r{right:-2px}
+.bar{height:54px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0 44px;font-size:16px;font-weight:700;position:relative}
+.bar::after{content:"";position:absolute;left:50%;top:11px;width:118px;height:34px;margin-left:-59px;border-radius:17px;background:#05070b}
+.bar svg{display:block}
+.home-bar{height:22px;flex:none;display:grid;place-items:center}
+.home-bar::after{content:"";width:136px;height:5px;border-radius:3px;background:var(--ink)}
+.device button,.bc{transition:transform .12s}
+.device button:active,.bc:active{transform:scale(.97)}
+.device.nudge{animation:nudge .32s}
+@keyframes nudge{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+#hx{position:fixed;left:-99px;top:0;opacity:0;pointer-events:none}
 #screen{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
 .scr{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
 .top{display:flex;align-items:center;gap:10px;padding:8px 18px 12px;flex:none}
@@ -67,16 +78,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .chip:hover{border-color:var(--blue)}
 .chip.pri{border-color:var(--blue);background:var(--blue2);color:var(--ink);animation:pulse 2s infinite}
 @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(10,124,255,.35)}50%{box-shadow:0 0 0 6px rgba(10,124,255,0)}}
-.toast{position:absolute;left:16px;right:16px;bottom:96px;background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:30}
+.toast{position:absolute;left:16px;right:16px;bottom:118px;background:var(--navy);color:#fff;padding:12px 16px;border-radius:12px;font-size:14px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:30}
 .toast.on{opacity:1;transform:none}
 .small{font-size:13px;color:var(--mut)}
 .fade{animation:fade .35s ease both}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}}
 </style>
+<label id="hx" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+<div class="device" id="device">
+<span class="key l" style="top:150px;height:32px"></span><span class="key l" style="top:212px;height:62px"></span><span class="key l" style="top:288px;height:62px"></span><span class="key r" style="top:236px;height:98px"></span>
 <div class="phone" id="phone">
-<div class="bar"><span>9:41</span><span>5G ▮▮▮</span></div>
+<div class="bar"><span>9:41</span><svg width="70" height="14" viewBox="0 0 70 14" fill="currentColor" aria-hidden="true"><path d="M0 9h3v4H0zM5 7h3v6H5zM10 4h3v9h-3zM15 1h3v12h-3z"/><path d="M24 5a10 10 0 0 1 14 0M27 8.5a5.5 5.5 0 0 1 8 0" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="31" cy="12" r="1.5"/><rect x="44.5" y="1.5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor"/><rect x="46.5" y="3.5" width="17" height="7" rx="2"/><path d="M67 5v4a2 2 0 0 0 0-4z"/></svg></div>
 <div id="screen"></div>
+<div class="home-bar"></div>
 <div class="toast" id="toast"></div>
+</div>
 </div>
 <p class="hint">Simulated prices and availability · <button id="restart">Start over</button> · <button id="theme">Dark mode</button></p>
 </div>
@@ -263,6 +279,18 @@ input[type=range]{width:100%;accent-color:var(--blue);height:30px}
 {
 const $=s=>document.querySelector(s);
 const scr=$('#screen'), toastEl=$('#toast');
+const device=$('#device');
+const fit=()=>{const w=innerWidth,wide=w>900;device.style.setProperty('--fit',Math.min(1,(w-16)/425,wide?Math.max(.72,(innerHeight-90)/880):1).toFixed(3));};
+fit();addEventListener('resize',fit);
+/* Haptics: vibration where the browser allows it, the switch tick on iPhones that support it */
+const HAP={tick:6,tap:12,sheet:20,ok:[14,50,22],err:[45,60,45],done:[18,60,18,60,45]};
+const hap=(k,gesture)=>{
+  if(navigator.vibrate){try{navigator.vibrate(HAP[k]);}catch(e){}}else if(gesture)$('#hx').click();
+  if(k==='err'){device.classList.remove('nudge');void device.offsetWidth;device.classList.add('nudge');}
+};
+device.addEventListener('click',e=>{if(e.target.closest('button,.bc'))hap('tap',true);},true);
+device.addEventListener('change',e=>{if(e.target.matches('select'))hap('tap',true);});
+device.addEventListener('input',e=>{if(e.target.matches('[type=range]'))hap('tick',true);});
 const inr=n=>'₹'+Math.round(n).toLocaleString('en-IN');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -496,7 +524,7 @@ function sheet(kind){
 }
 function openSheet(html){
   const s=document.createElement('div');s.className='shade';s.id='shade';s.innerHTML=`<div class="sheet" role="dialog"><div class="grab"></div>${html}</div>`;
-  $('#phone').append(s);requestAnimationFrame(()=>s.classList.add('on'));s.onclick=e=>{if(e.target===s)closeSheet();};
+  $('#phone').append(s);hap('sheet');requestAnimationFrame(()=>s.classList.add('on'));s.onclick=e=>{if(e.target===s)closeSheet();};
 }
 function closeSheet(){const s=$('#shade');if(!s)return;s.classList.remove('on');setTimeout(()=>s.remove(),250);}
 
@@ -543,7 +571,7 @@ function review(){
 async function book(){
   const r=++run,L=bookables();
   go(`<div class="scr fade"><div class="pad"><span class="small">Booking</span><h2>Locking in your trip</h2><div id="bl" style="margin-top:14px">${L.map((x,i)=>`<div class="bstep" id="b${i}"><span class="ck"></span><div>${x.ti}<small>Waiting</small></div></div>`).join('')}</div><div id="res"></div></div></div>`);
-  const set=(i,cls,msg)=>{const e=$('#b'+i);e.className='bstep '+cls;e.querySelector('small').textContent=msg;e.querySelector('.ck').textContent=cls==='ok'?'✓':cls==='err'?'!':'';};
+  const set=(i,cls,msg)=>{const e=$('#b'+i);e.className='bstep '+cls;e.querySelector('small').textContent=msg;e.querySelector('.ck').textContent=cls==='ok'?'✓':cls==='err'?'!':'';if(cls!=='run')hap(cls);};
   const si=L.findIndex(x=>x.ic==='stay');
   for(let i=0;i<L.length;i++){
     set(i,'run','Booking…');await sleep(1100);if(r!==run)return;
@@ -562,7 +590,7 @@ async function book(){
   await sleep(600);if(r===run)done();
 }
 function done(){
-  run++;
+  run++;hap('done');
   go(`<div class="scr fade"><div class="pad"><div class="fin" style="position:relative;overflow:hidden"><svg viewBox="0 0 120 80" width="120" height="80" fill="none" style="position:absolute;right:8px;top:8px;color:#9cc8ff"><path d="M4 74C40 70 50 30 90 30" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 5" stroke-width="1.5"/><g transform="translate(88 14) rotate(14)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M0 12 26 0 17 26 12 15z"/><path d="M12 15 26 0"/></g></svg><span class="small" style="color:#9cc8ff">All booked</span><h2>You're going to Rishikesh</h2><p>${inr(nowSum()-disc())} paid${disc()?`, ${inr(disc())} saved with ${offers[st.coupon].code}`:''}. Keep about ${laterTxt()} for the trip. Back in Delhi Mon 4:05 am, 25 minutes before you need to be.</p>
   <div class="cd"><div><b>2</b><span>days</span></div><div><b>16</b><span>hours</span></div><div><b>22</b><span>min to the bus</span></div></div></div>
   <div class="note">I'll keep an eye on your bus and the weather. If something changes before Saturday, I'll suggest a fix and wait for your OK.</div>
