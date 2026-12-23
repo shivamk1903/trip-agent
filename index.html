@@ -47,7 +47,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 <p>Tap through the phone. Every choice is live: change the stay, ask for cheaper, switch how much it plans, and watch a booking recover when a room sells out.</p>
 <ul>
 <li><i>1</i><div><b>Time window first</b><span>Three of five people planned around a hard return time, not money.</span></div></li>
-<li><i>2</i><div><b>One all-in price</b><span>Taxis from the bus stand and entry fees surprised people on arrival.</span></div></li>
+<li><i>2</i><div><b>One all-in price</b><span>A taxi fare and entry tickets caught one person out on arrival.</span></div></li>
 <li><i>3</i><div><b>Proof on every block</b><span>Why it was picked, how fresh the availability is, and two alternatives.</span></div></li>
 <li><i>4</i><div><b>Swap one piece, keep the rest</b><span>A prebooked room that wasn't there forced one person to start over.</span></div></li>
 </ul>
@@ -384,7 +384,7 @@ const PL=`Goa,panjim,panaji|15.4909,73.8278,1|Goa;Jaipur,jaypur,jaipur city|26.9
 /* City-states and big cities the map lists as whole regions */
 'Tokyo 35.681 139.767 Japan;Kyoto 35.011 135.768 Japan;Osaka 34.694 135.502 Japan;Singapore 1.287 103.852 Singapore;Dubai 25.197 55.274 UAE;Bangkok 13.752 100.493 Thailand;Phuket 7.889 98.398 Thailand;Bali,ubud -8.507 115.263 Indonesia;Maldives,male 4.175 73.509 Maldives;Mauritius -20.161 57.501 Mauritius;Berlin 52.517 13.389 Germany;Vienna 48.208 16.372 Austria;Seoul 37.566 126.978 South_Korea;Beijing 39.906 116.391 China;Shanghai 31.232 121.469 China;Macau 22.197 113.541 Macau;Kathmandu,nepal 27.705 85.315 Nepal;Bhutan,thimphu 27.472 89.639 Bhutan'.split(';').forEach(r=>{const [n,a,o,c]=r.split(' '),k=n.split(',');PL.push({n:k[0],k:k.map(x=>x.toLowerCase()),lat:+a,lon:+o,rail:false,s:'',c:c.replace('_',' ')});});
 const AIR='Delhi 28.556 77.100;Goa 15.380 73.831;Jaipur 26.824 75.812;Udaipur 24.617 73.896;Jodhpur 26.251 73.049;Jaisalmer 26.889 70.865;Varanasi 25.452 82.859;Ayodhya 26.749 82.151;Lucknow 26.761 80.889;Prayagraj 25.440 81.734;Dehradun 30.190 78.180;Kullu 31.877 77.154;Kangra 32.165 76.263;Amritsar 31.710 74.797;Chandigarh 30.673 76.788;Srinagar 33.987 74.774;Leh 34.136 77.547;Mumbai 19.089 72.868;Pune 18.582 73.920;Ahmedabad 23.077 72.635;Bhuj 23.288 69.670;Jamnagar 22.466 70.013;Bhopal 23.287 77.337;Indore 22.722 75.801;Khajuraho 24.817 79.919;Bengaluru 13.199 77.706;Mangaluru 12.961 74.890;Hubballi 15.362 75.085;Chennai 12.994 80.171;Coimbatore 11.030 77.043;Madurai 9.835 78.093;Kochi 10.152 76.392;Thiruvananthapuram 8.482 76.920;Hyderabad 17.240 78.429;Tirupati 13.633 79.543;Visakhapatnam 17.721 83.225;Kolkata 22.655 88.447;Bagdogra 26.681 88.329;Bhubaneswar 20.244 85.818;Patna 25.591 85.088;Gaya 24.744 84.951;Darbhanga 26.193 85.917;Guwahati 26.106 91.586;Shillong 25.704 91.979;Jorhat 26.732 94.175;Port Blair 11.641 92.730;Paris 49.010 2.548;London 51.470 -0.454;Dubai 25.253 55.366;Abu Dhabi 24.433 54.651;Singapore 1.364 103.992;Bangkok 13.690 100.750;Phuket 8.113 98.317;Bali 8.748S 115.167;Kathmandu 27.697 85.359;Colombo 7.181 79.884;Male 4.192 73.529;Kuala Lumpur 2.746 101.710;Hanoi 21.221 105.807;Tokyo 35.772 140.393;Osaka 34.435 135.244;Seoul 37.460 126.441;Hong Kong 22.308 113.918;Istanbul 41.262 28.742;Rome 41.800 12.239;Milan 45.630 8.723;Barcelona 41.297 2.083;Amsterdam 52.310 4.768;Zurich 47.458 8.555;Berlin 52.362 13.501;New York 40.641 -73.778;San Francisco 37.619 -122.375;Los Angeles 33.942 -118.409;Toronto 43.677 -79.631;Sydney 33.947S 151.179;Melbourne 37.669S 144.841;Cairo 30.122 31.406;Tbilisi 41.669 44.955'.split(';').map(r=>{const p=r.split(' '),o=+p.pop(),z=p.pop(),a=parseFloat(z)*(/S$/.test(z)?-1:1);return{n:p.join(' '),lat:a,lon:o};});
-const STOP=new Set('i we me my us you a an the to in at for of on and or is it this next weekend week days day trip travel plan make want wanna would like go going visit visiting explore see book please from with friends family solo want some near around holiday vacation mujhe hume humein hum main mai jana jaana hai h he hain chahiye chalo chalte karo karna kar do banao bana ka ki ke ko liye se mein me ghumna ghoomna ghumne jaane jane tak aur bhi plz pls hi hello hey can lets let take tour beach beaches fort forts temple temples food cafe cafes mountains mountain hills snow trek trekking rafting history nature nightlife party shopping quiet museum museums lakes waterfall waterfalls wildlife church churches market markets'.split(' '));
+const STOP=new Set('i we me my us you a an the to in at for of on and or is it this next weekend week days day trip travel plan make want wanna would like go going visit visiting explore see book please from with friends family solo want some near around holiday vacation mujhe hume humein hum main mai jana jaana hai h he hain chahiye chalo chalte karo karna kar do banao bana ka ki ke ko liye se mein me ghumna ghoomna ghumne jaane jane tak aur bhi plz pls hi hello hey can lets let take tour beach beaches fort forts temple temples food cafe cafes mountains mountain hills snow trek trekking rafting history nature nightlife party shopping quiet museum museums lakes waterfall waterfalls wildlife church churches market markets show best under within below upto budget rupees rs inr per person each something anything anywhere somewhere options option give find cheap cheapest spend max maximum suggest kahin kuch andar'.split(' '));
 const DAYS=['Fri','Sat','Sun','Mon','Tue','Wed','Thu'],FULL={Fri:'Friday',Sat:'Saturday',Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday'};
 const dn=h=>DAYS[Math.floor(h/24+1e-6)%7];
 const tm=h=>{let m=Math.round(((h%24)+24)%24*12)*5;m%=1440;const H=Math.floor(m/60);return(H%12||12)+':'+String(m%60).padStart(2,'0')+(H<12?' am':' pm');};
@@ -602,9 +602,9 @@ function chat(pre){
 }
 async function start(){
   await agent('Hi Shivam. Where are you headed, and what do you want to do there?<small>Type any town or city in the world. You can add where you start, like "Goa from Mumbai".</small>',700);
-  const i=await chips([{t:'Rishikesh this weekend. Rafting, Laxman Jhula and the Ganga aarti',p:1},{t:'I only know when I\'m free'}]);
-  user(i===0?'Rishikesh this weekend. Rafting, Laxman Jhula and the Ganga aarti':'I only know when I\'m free');
-  flow(i===0?'Rishikesh this weekend':null).catch(()=>{});
+  const i=await chips([{t:'Rishikesh this weekend. Rafting, Laxman Jhula and the Ganga aarti',p:1},{t:'Show me the best I can do for ₹15K this weekend'},{t:'I only know when I\'m free'}]);
+  user(i===1?'Show me the best I can do for ₹15K this weekend':i===0?'Rishikesh this weekend. Rafting, Laxman Jhula and the Ganga aarti':'I only know when I\'m free');
+  flow(i===1?'the best for ₹15K this weekend':i===0?'Rishikesh this weekend':null).catch(()=>{});
 }
 /* TRAVELLERS */
 function travForm(root,cta,done){
@@ -650,6 +650,12 @@ async function askTrav(){
   await agent(`<b>${o.code}</b> fits you: ${o.t.toLowerCase()}. I'll compare it with every other offer at checkout.<small>${n===1?'Going solo, a dorm bed can also bring the price down by '+inr(sp(0)-sp(1))+'.':n===3?'Three of you need two rooms. Dorm beds would save '+inr(sp(0)-sp(1))+' each.':'Sharing rooms and '+T.cab.toLowerCase()+'s also saves '+inr(stays[0].price-sp(0)+2*T.fare-2*ride())+' each compared with going solo.'}</small>`,1000);
 }
 const DELHI=PL.find(p=>p.n==='Delhi');
+/* "the best I can do for ₹15K" : read a budget out of a sentence */
+function money(text){
+  const m=/(₹|\brs\.?|\binr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(k|thousand|hazaa?r|lakhs?|l)?\b(\s*(?:rupees|rs\b))?/iu.exec(text||'');if(!m)return null;
+  const u=(m[3]||'').toLowerCase(),v=parseFloat(m[2].replace(/,/g,''))*(!u?1:u[0]==='l'?1e5:1e3);
+  return(m[1]||u||m[4]||v>=2000)&&v>=1000&&v<=1e6?{v,rest:text.replace(m[0],' ')}:null;
+}
 const H2=h=>String(Math.round(h*2)/2).replace('.5','½');
 const wl=h=>dn(h)+' '+dm(h)+', '+tm(h);
 const sl=h=>dn(h)+' '+dateOf(h).getDate()+', '+tm(h).replace(':00','');
@@ -737,20 +743,30 @@ async function where(text){
 }
 const PICKS=['Rishikesh','Jaipur','Kasauli','Nainital','Agra','Amritsar','Mussoorie','Udaipur','Varanasi','Lonavala','Mahabaleshwar','Goa','Coorg','Puducherry','Mysuru','Hampi','Darjeeling','Shillong','Puri','Munnar','Manali','Jaisalmer','Leh','Srinagar'];
 const isRishi=(o,d,w)=>d.n==='Rishikesh'&&d.rail===false&&o.n==='Delhi'&&w[0]===39&&w[1]===76.5;
-async function suggest(o,w){
+async function suggest(o,w,bud){
   const all=PICKS.map(n=>PL.find(p=>p.n===n)).filter(d=>hav(o,d)>60).map(d=>({d,c:choose(o,d,guess(o,d),w[0],w[1])})).filter(x=>x.c.ok).sort((a,b)=>Math.abs(a.c.w.h*2/(w[1]-w[0])-.3)-Math.abs(b.c.w.h*2/(w[1]-w[0])-.3)),L=[];
-  for(const x of all)if(L.length<3&&!L.some(y=>y.d.s===x.d.s&&all.length>4))L.push(x);
+  all.forEach(x=>{if(isRishi(o,x.d,w))curated();else setTrip(o,x.d,x.c.w,w[0],w[1],[],0);x.p=costs().total+(T.cur?0:rnd(500*T.f));});
+  const can=bud?all.filter(x=>x.p<=bud):all,none=bud&&!can.length&&all.length;
+  for(const x of none?[...all].sort((a,b)=>a.p-b.p):can)if(L.length<3&&!L.some(y=>y.d.s===x.d.s&&all.length>4))L.push(x);
   if(!L.length)return where(await ask('Nothing on my list fits that window well. Type a place closer to '+o.n+'.'));
-  await agent(`These fit ${H2(w[1]-w[0])} hours from ${o.n}. Prices are estimates per person, all-in.<small>Or type any other place.</small>`,1000);
-  L.forEach(x=>{if(isRishi(o,x.d,w))curated();else setTrip(o,x.d,x.c.w,w[0],w[1],[],0);x.p=costs().total+(T.cur?0:rnd(500*T.f));});
-  const i=await new Promise(res=>{onText=v=>{act.innerHTML='';res(v);};panel(`<div class="dest">${L.map((x,i)=>`<button data-d="${i}"><span class="n">${x.d.n}</span><span class="p">~${inr(x.p)}</span><span class="m">${x.d.s} · ${about(x.c.w.h)} by ${x.c.w.mode} · ${about(x.c.w.ground)} there</span></button>`).join('')}</div>`,done=>act.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>done(+b.dataset.d))).then(v=>{onText=null;res(v);});});
+  await agent(none?`Nothing I know fits ${inr(bud)} each in ${H2(w[1]-w[0])} hours from ${o.n}. These come closest.<small>Prices are estimates, all-in. You can also type a nearer place.</small>`:bud?`I checked ${all.length} trips that fit ${H2(w[1]-w[0])} hours from ${o.n}. ${can.length} stay under ${inr(bud)} each. These use your time best.<small>Estimates, with rides, food and entry fees included. Or type any other place.</small>`:`These fit ${H2(w[1]-w[0])} hours from ${o.n}. Prices are estimates per person, all-in.<small>Or type any other place.</small>`,1000);
+  const i=await new Promise(res=>{onText=v=>{act.innerHTML='';res(v);};panel(`<div class="dest">${L.map((x,i)=>`<button data-d="${i}"><span class="n">${x.d.n}</span><span class="p">~${inr(x.p)}</span><span class="m">${x.d.s} · ${about(x.c.w.h)} by ${x.c.w.mode} · ${about(x.c.w.ground)} there${bud?` · ${x.p<=bud?inr(bud-x.p)+' to spare':inr(x.p-bud)+' over'}`:''}</span></button>`).join('')}</div>`,done=>act.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>done(+b.dataset.d))).then(v=>{onText=null;res(v);});});
   if(typeof i==='string')return where(/\bfrom\b/i.test(i)?i:i+' from '+o.n);
   user(L[i].d.n);return{o,d:L[i].d,want:[]};
 }
 async function flow(text){
   Object.assign(st,{stay:0,bus:0,raft:true,money:false,openId:-1,coupon:undefined});onText=null;LASTW=null;WK=/weekend/i.test(text||'');
-  let g,w;
-  if(text===null){
+  let g,w;const bm=money(text),bud=bm&&bm.v;if(bm)text=bm.rest;
+  const ps=text!==null&&parse(text),open=ps&&!known(ps.rest)&&ps.q.length<2;
+  if(open){
+    const o=(ps.from&&known(ps.from))||DELHI;
+    if(WK){
+      BASE=friOf(nextSat());w=LASTW=[39,76.5];
+      await agent(`${bud?inr(bud)+' each, this weekend. ':'This weekend. '}I'll plan ${wl(w[0])} to ${wl(w[1])} from ${o.n}. Does that work?`);
+      const k=await chips([{t:'Yes, find me trips',p:1},{t:'Change the dates or times'}]);user(k?'Change the dates or times':'Yes, find me trips');if(k)w=await askWin(o.n);
+    }else{await agent(`${bud?inr(bud)+' each, got it. ':''}When can you leave, and when do you have to be back?`);w=await askWin(o.n);}
+    g=await suggest(o,w,bud);
+  }else if(text===null){
     await agent('Sure. When can you leave, and when do you have to be back?');
     w=await askWin('Delhi');g=await suggest(DELHI,w);
   }else{
@@ -770,7 +786,7 @@ async function flow(text){
     await agent(x?`${d.n} doesn't fit ${H2(w[1]-w[0])} hours. The quickest way is about ${about(x.h)} each way by ${x.mode}, plus getting to and from the ${x.mode==='flight'?'airport':'station'}. ${x.ground>1?`You'd have only ${about(x.ground)} there.`:'You\'d have to turn straight back.'}<small>You'd need roughly ${Math.ceil(c.need/6)*6} hours to make it worth it.</small>`:`I can't find a sensible way to get to ${d.n} from ${o.n}.`,900);
     const k=await chips([{t:'Change my window',p:1},{t:'Show me places that fit'}]);
     user(k?'Show me places that fit':'Change my window');
-    if(k)g=await suggest(o,w);else w=await askWin(o.n);
+    if(k)g=await suggest(o,w,bud);else w=await askWin(o.n);
   }
   if(isRishi(g.o,g.d,w)){curated();T.g={...g};await agent('I\'ll build it around rafting, Laxman Jhula and the Ganga aarti.');}
   else{
@@ -780,8 +796,9 @@ async function flow(text){
   }
   getWx(g.d);
   await askTrav();
-  await agent(`You have ${H2(HRS())} hours. Are you working around time or money this trip?`);
-  const m=await chips([{t:'Time. Make the most of every hour',p:1},{t:'Money. Keep it under a budget'}]);
+  let m=2;
+  if(bud){st.money=true;st.budget=bud;await agent(`You have ${H2(HRS())} hours and ${inr(bud)} each. I'll plan inside both.`,700);}
+  else{await agent(`You have ${H2(HRS())} hours. Are you working around time or money this trip?`);m=await chips([{t:'Time. Make the most of every hour',p:1},{t:'Money. Keep it under a budget'}]);}
   if(m===1){
     st.money=true;user('Money. Keep it under a budget');
     await agent('What\'s your limit per person, all-in?',700);
@@ -790,7 +807,7 @@ async function flow(text){
       <input type="range" id="br" min="${R[0]}" max="${R[1]}" step="${s}" value="${R[2]}" aria-label="Budget"><div class="small" style="margin:2px 0 12px">Includes rides from the ${HUB()}, entry fees and food.</div><button class="btn" id="bok">Set budget</button></div>`,done=>{
       $('#br').oninput=e=>$('#bv').textContent=inr(+e.target.value);$('#bok').onclick=()=>done(+$('#br').value);});
     st.budget=b;user(`Under ${inr(b)} per person`);
-  }else user('Time. Make the most of every hour');
+  }else if(!m)user('Time. Make the most of every hour');
   await agent('Last one. How much should I plan?');
   const d=await chips([{t:'Just get me there and back'},{t:'A light plan',p:1},{t:'Every hour, please'}]);
   st.depth=['bare','light','full'][d];user(['Just get me there and back','A light plan','Every hour, please'][d]);
