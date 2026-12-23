@@ -74,6 +74,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .terr{color:var(--bad);font-size:13px;min-height:20px;margin:0 0 6px}
 .lnk{color:var(--blue);font-weight:700;font-size:13px;padding:6px 0}
 .deal{background:var(--okbg);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;margin-top:12px}
+.tapdot{position:fixed;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:var(--blue);opacity:.38;pointer-events:none;z-index:99;animation:tapdot .45s ease-out both}
+@keyframes tapdot{from{transform:scale(.3);opacity:.5}to{transform:scale(1.5);opacity:0}}
+.device .press{transform:scale(.94)!important;filter:brightness(.86)}
+.device,.device button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.trs{max-height:212px;overflow-y:auto}
 #hx{position:fixed;left:-99px;top:0;opacity:0;pointer-events:none}
 #screen{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
 .scr{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
@@ -291,14 +296,24 @@ input[type=range]{width:100%;accent-color:var(--blue);height:30px}
 const $=s=>document.querySelector(s);
 const scr=$('#screen'), toastEl=$('#toast');
 const device=$('#device');
-const fit=()=>{const w=innerWidth,wide=w>900;device.style.setProperty('--fit',Math.min(1,(w-16)/425,wide?Math.max(.72,(innerHeight-90)/880):1).toFixed(3));};
+const fit=()=>{const w=document.documentElement.clientWidth,wide=w>900;device.style.setProperty('--fit',Math.min(1,(w-16)/425,wide?Math.max(.72,(innerHeight-90)/880):1).toFixed(3));};
 fit();addEventListener('resize',fit);
 /* Haptics: vibration where the browser allows it, the switch tick on iPhones that support it */
-const HAP={tick:6,tap:12,sheet:20,ok:[14,50,22],err:[45,60,45],done:[18,60,18,60,45]};
+const HAP={tick:12,tap:28,sheet:40,ok:[30,50,45],err:[80,60,80],done:[35,60,35,60,100]};
 const hap=(k,gesture)=>{
   if(navigator.vibrate){try{navigator.vibrate(HAP[k]);}catch(e){}}else if(gesture)$('#hx').click();
   if(k==='err'){device.classList.remove('nudge');void device.offsetWidth;device.classList.add('nudge');}
 };
+/* Visible touch feedback, for every device */
+let pressed;
+const lift=()=>{const p=pressed;pressed=null;if(p)setTimeout(()=>p.classList.remove('press'),110);};
+device.addEventListener('pointerdown',e=>{
+  const t=e.target.closest('button,.bc,select');if(!t||t.disabled)return;
+  pressed=t;t.classList.add('press');
+  const o=document.createElement('i');o.className="tapdot";o.style.left=e.clientX+'px';o.style.top=e.clientY+'px';document.body.append(o);setTimeout(()=>o.remove(),450);
+});
+['pointerup','pointercancel'].forEach(k=>addEventListener(k,lift));
+device.addEventListener('touchstart',()=>{},{passive:true});
 device.addEventListener('click',e=>{if(e.target.closest('button,.bc'))hap('tap',true);},true);
 device.addEventListener('change',e=>{if(e.target.matches('select'))hap('tap',true);});
 device.addEventListener('input',e=>{if(e.target.matches('[type=range]'))hap('tick',true);});
@@ -333,7 +348,9 @@ const stays=[
 ];
 const buses=[{name:'AC sleeper',price:849},{name:'Non-AC seater',price:599}];
 const FOOD=700;
-const ROSTER=[{n:'Shivam',a:23,g:'Male'},{n:'Yash',a:24,g:'Male'},{n:'',a:'',g:''},{n:'',a:'',g:''}];
+const ROSTER=[{n:'Shivam',a:23,g:'Male'},{n:'Yash',a:24,g:'Male'},...Array.from({length:8},()=>({n:'',a:'',g:''}))];
+const MAX=ROSTER.length;
+const left=(base,need)=>Math.max(base,need+2);
 const N=()=>st.trav.length;
 const rooms=()=>Math.ceil(N()/2);
 const isDorm=i=>i===1||i===4;
@@ -341,7 +358,7 @@ const sg=i=>stays[i].price*(isDorm(i)?N():rooms()); /* whole group */
 const sp=i=>sg(i)/N(); /* per person */
 const ride=()=>150*Math.ceil(N()/3)/N();
 const pax=()=>N()+(N()>1?' travellers':' traveller');
-const names=()=>{const a=st.trav.map(t=>esc(t.n));return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];};
+const names=()=>{const a=st.trav.map(t=>esc(t.n));if(a.length>3)return a[0]+' and '+(a.length-1)+' others';return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];};
 const beds=i=>N()===1?stays[i].kind:stays[i].kind.replace(/^[^,]+/,m=>isDorm(i)?N()+' dorm beds':rooms()>1?rooms()+' rooms':m+' for '+N());
 let st;
 function reset(){st={trav:ROSTER.slice(0,1).map(t=>({...t})),path:'anchored',money:false,budget:5000,depth:'light',stay:0,bus:0,raft:true,openId:-1,bk:false};}
@@ -349,16 +366,16 @@ function reset(){st={trav:ROSTER.slice(0,1).map(t=>({...t})),path:'anchored',mon
 function blocks(){
   const s=stays[st.stay],b=buses[st.bus];
   const L=[
-  {d:'Sat',t:'5:30 pm',ic:'bus',ti:'Bus to Rishikesh',su:`${b.name} · Kashmere Gate to Rishikesh ISBT · arrives 11:45 pm`,pr:b.price,core:1,cat:'travel',swap:'bus',why:'Leaves 2.5 hours after your window opens, so you are not rushing from work. Best on-time record of the evening buses.',fr:'Checked 2 min ago · 6 seats left',h:[2.5,8.75]},
+  {d:'Sat',t:'5:30 pm',ic:'bus',ti:'Bus to Rishikesh',su:`${b.name} · Kashmere Gate to Rishikesh ISBT · arrives 11:45 pm`,pr:b.price,core:1,cat:'travel',swap:'bus',why:'Leaves 2.5 hours after your window opens, so you are not rushing from work. Best on-time record of the evening buses.',fr:`Checked 2 min ago · ${left(6,N())} seats left`,h:[2.5,8.75]},
   {d:'Sat',t:'11:50 pm',ic:'auto',ti:'Auto to Tapovan',su:'Bus stand to your stay · 20 min'+(N()>1?' · fare shared':''),pr:ride(),core:1,cat:'last',tag:'Often left out',why:'The bus stand is 7 km from Laxman Jhula. Most apps leave this ride out, so it is in your total.'},
-  {d:'Sat',t:'12:15 am',ic:'stay',ti:s.name,su:`${beds(st.stay)} · ${s.dist}`,pr:sp(st.stay),core:1,cat:'stay',swap:'stay',why:s.why,fr:s.fr||s.fresh,h:[9.25,17.5]},
+  {d:'Sat',t:'12:15 am',ic:'stay',ti:s.name,su:`${beds(st.stay)} · ${s.dist}`,pr:sp(st.stay),core:1,cat:'stay',swap:'stay',why:s.why,fr:s.fresh.replace(/(\d+) (rooms|beds) left/,(m,q,u)=>left(+q,u==='beds'?N():rooms()-1)+' '+u+' left'),h:[9.25,17.5]},
   {d:'Sun',t:'7:30 am',ic:'food',ti:'Breakfast by the river',su:'Café at Tapovan · in your food estimate',pr:0,full:1,why:'A short walk from your stay, open from 7 am.'},
-  {d:'Sun',t:'8:30 am',ic:'raft',ti:'River rafting, Shivpuri',su:'16 km stretch · pickup from your stay',pr:700,cat:'act',raft:1,why:'You asked for rafting. Morning slots have calmer water, and pickup at 8:30 gets you back by 1 pm.',fr:'Checked 4 min ago · 9 seats left',h:[17.5,22]},
+  {d:'Sun',t:'8:30 am',ic:'raft',ti:'River rafting, Shivpuri',su:'16 km stretch · pickup from your stay',pr:700,cat:'act',raft:1,why:'You asked for rafting. Morning slots have calmer water, and pickup at 8:30 gets you back by 1 pm.',fr:`Checked 4 min ago · ${left(9,N())} seats left`,h:[17.5,22]},
   {d:'Sun',t:'1:30 pm',ic:'walk',ti:'Laxman Jhula and Beatles Ashram',su:'Lunch on the way · 2 km walk',pr:150,cat:'entry',tag:'Entry fee included',why:'Your second ask. The ashram entry is ₹150 and already in your total, so nothing surprises you at the gate.',h:[22.5,26]},
   {d:'Sun',t:'6:00 pm',ic:'aarti',ti:'Ganga aarti, Triveni Ghat',su:'Reach by 5:40 pm for a spot near the steps',pr:0,cat:'act',why:'Your third ask. Free. Triveni Ghat is calmer than Parmarth on Sundays.',h:[27,28.2]},
   {d:'Sun',t:'8:00 pm',ic:'food',ti:'Dinner at Tapovan',su:'In your food estimate',pr:0,full:1,why:'Close to the auto stand, so the walk back is short.'},
   {d:'Sun',t:'9:40 pm',ic:'auto',ti:'Auto to the bus stand',su:'Tapovan to ISBT · 25 min'+(N()>1?' · fare shared':''),pr:ride(),core:1,cat:'last',why:'Leaves a 25 minute buffer before your bus.'},
-  {d:'Sun',t:'10:30 pm',ic:'bus',ti:'Bus back to Delhi',su:`${b.name} · arrives Mon 4:05 am`,pr:b.price,core:1,cat:'travel',swap:'bus',why:'Gets you in 25 minutes before your 4:30 am deadline. The next bus arrives at 5:20 am, which is too late.',fr:'Checked 2 min ago · 4 seats left',h:[31.5,37.1]}
+  {d:'Sun',t:'10:30 pm',ic:'bus',ti:'Bus back to Delhi',su:`${b.name} · arrives Mon 4:05 am`,pr:b.price,core:1,cat:'travel',swap:'bus',why:'Gets you in 25 minutes before your 4:30 am deadline. The next bus arrives at 5:20 am, which is too late.',fr:`Checked 2 min ago · ${left(4,N())} seats left`,h:[31.5,37.1]}
   ];
   return L.filter(x=>(st.depth==='bare'?x.core:true)&&(st.depth==='full'||!x.full)&&(st.raft||!x.raft));
 }
@@ -420,12 +437,12 @@ async function start(){
 function travForm(root,cta,done){
   let n=N();const d=ROSTER.map((t,i)=>({...(st.trav[i]||t)}));
   const draw=()=>{
-    root.innerHTML=`<div class="cnt"><b>Travellers</b><div><button type="button" data-c="-1" aria-label="One less"${n<2?' disabled':''}>−</button><b>${n}</b><button type="button" data-c="1" aria-label="One more"${n>3?' disabled':''}>+</button></div></div>
+    root.innerHTML=`<div class="cnt"><b>Travellers</b><div><button type="button" data-c="-1" aria-label="One less"${n<2?' disabled':''}>−</button><b>${n}</b><button type="button" data-c="1" aria-label="One more"${n>=MAX?' disabled':''}>+</button></div></div>
     <div class="tr" style="margin-bottom:4px"><p class="trl">Name</p><p class="trl">Age</p><p class="trl">Gender</p></div>
-    ${d.slice(0,n).map((t,i)=>`<div class="tr"><input data-i="${i}" data-k="n" maxlength="24" value="${esc(t.n)}" placeholder="Traveller ${i+1}" aria-label="Name of traveller ${i+1}"><input data-i="${i}" data-k="a" inputmode="numeric" maxlength="2" value="${esc(t.a)}" placeholder="Age" aria-label="Age of traveller ${i+1}"><select data-i="${i}" data-k="g" aria-label="Gender of traveller ${i+1}">${['','Male','Female','Other'].map(g=>`<option value="${g}"${g===t.g?' selected':''}>${g||'Select'}</option>`).join('')}</select></div>`).join('')}
+    <div class="trs">${d.slice(0,n).map((t,i)=>`<div class="tr"><input data-i="${i}" data-k="n" maxlength="24" value="${esc(t.n)}" placeholder="Traveller ${i+1}" aria-label="Name of traveller ${i+1}"><input data-i="${i}" data-k="a" inputmode="numeric" maxlength="2" value="${esc(t.a)}" placeholder="Age" aria-label="Age of traveller ${i+1}"><select data-i="${i}" data-k="g" aria-label="Gender of traveller ${i+1}">${['','Male','Female','Other'].map(g=>`<option value="${g}"${g===t.g?' selected':''}>${g||'Select'}</option>`).join('')}</select></div>`).join('')}</div>
     <p class="terr" role="alert"></p><button type="button" class="btn" data-ok="1">${cta}</button>`;
     root.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{d[e.dataset.i][e.dataset.k]=e.value;e.classList.remove('bad');});
-    root.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{n+=+b.dataset.c;draw();});
+    root.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{n+=+b.dataset.c;draw();const l=root.querySelector('.trs');l.scrollTop=l.scrollHeight;});
     root.querySelector('[data-ok]').onclick=()=>{
       const L=d.slice(0,n).map(t=>({n:t.n.trim(),a:+t.a,g:t.g}));let bad=0;
       root.querySelectorAll('[data-k]').forEach(e=>{const t=L[e.dataset.i],k=e.dataset.k,x=k==='a'?!(Number.isInteger(t.a)&&t.a>0):!t[k];e.classList.toggle('bad',x);bad+=x;});
@@ -442,14 +459,14 @@ function editTrav(after){
 }
 async function askTrav(){
   await agent('How many of you are travelling?',700);
-  const k=await chips([{t:'Just me'},{t:'2 of us',p:1},{t:'3 of us'},{t:'4 of us'}]);
-  user(['Just me','2 of us','3 of us','4 of us'][k]);
+  const k=await chips([{t:'Just me'},{t:'2 of us',p:1},{t:'3 of us'},{t:'4 or more'}]);
+  user(['Just me','2 of us','3 of us','4 or more'][k]);
   st.trav=ROSTER.slice(0,k+1).map(t=>({...t}));
-  await agent(k?'Who\'s coming? The bus and the stay need a name, age and gender for each person.':'Check your details. The bus and the stay need your name, age and gender.',700);
+  await agent(k?'Who\'s coming? The bus and the stay need a name, age and gender for each person.'+(k===3?' Tap + to add more, up to '+MAX+'.':''):'Check your details. The bus and the stay need your name, age and gender.',700);
   await panel('<div class="card" id="tf"></div>',done=>travForm($('#tf'),'Save details',done));
   user(st.trav.map(t=>t.n+', '+t.a+', '+t.g).join(' · '));
   const o=party(),n=N();
-  await agent(`<b>${o.code}</b> fits you: ${o.t.toLowerCase()}. I'll compare it with every other offer at checkout.<small>${n===1?'Going solo, a dorm bed can also bring the price down by '+inr(sp(0)-sp(1))+'.':n===3?'Three of you need two rooms. Dorm beds would save '+inr(sp(0)-sp(1))+' each.':'Two to a room and a shared auto also save '+inr(stays[0].price-sp(0)+300-2*ride())+' each compared with going solo.'}</small>`,1000);
+  await agent(`<b>${o.code}</b> fits you: ${o.t.toLowerCase()}. I'll compare it with every other offer at checkout.<small>${n===1?'Going solo, a dorm bed can also bring the price down by '+inr(sp(0)-sp(1))+'.':n===3?'Three of you need two rooms. Dorm beds would save '+inr(sp(0)-sp(1))+' each.':'Sharing rooms and autos also saves '+inr(stays[0].price-sp(0)+300-2*ride())+' each compared with going solo.'}</small>`,1000);
 }
 function winPanel(){
   return panel(`<div class="card"><b>Your window</b>
@@ -500,7 +517,7 @@ async function flow(i,typed){
 /* THINKING */
 async function think(){
   const r=++run;
-  const S=[['Reading your window','Sat 3:00 pm to Mon 4:30 am · 37 h 30 m'],['Checked 42 buses between Delhi and Rishikesh','7 leave after 3 pm and get you back before 4:30 am'],['Looked at 26 stays near Laxman Jhula','Kept 3 that accept check-in after midnight'],['Rafting on Sunday morning','Calmer water, 9 seats left'],['Added what most apps leave out','Autos from the bus stand and the ashram entry fee']];
+  const S=[['Reading your window','Sat 3:00 pm to Mon 4:30 am · 37 h 30 m'],['Checked 42 buses between Delhi and Rishikesh','7 leave after 3 pm and get you back before 4:30 am'],['Looked at 26 stays near Laxman Jhula','Kept 3 that accept check-in after midnight'],['Rafting on Sunday morning',`Calmer water, ${left(9,N())} seats left`],['Added what most apps leave out','Autos from the bus stand and the ashram entry fee']];
   go(`<div class="scr fade"><div class="think"><svg viewBox="0 0 320 70" width="100%" height="70" fill="none" style="color:var(--blue)"><path d="M6 60C80 60 90 14 160 20s90 34 150 6" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 6"/><g><path d="M-9 -7 9 0 -9 7 -5 0z" fill="currentColor"/><animateMotion dur="3.2s" repeatCount="indefinite" rotate="auto" path="M6 60C80 60 90 14 160 20s90 34 150 6"/></g></svg><span class="small">Building your plan</span><h2>Fitting Rishikesh into 37½ hours</h2>
   <ul class="steps">${S.map(s=>`<li><span class="ck">✓</span><div>${s[0]}<small>${s[1]}</small></div></li>`).join('')}</ul>
   <div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:92%"></div>
@@ -592,7 +609,7 @@ function bookables(){const B=blocks();return B.filter(x=>x.fr).map(x=>({ti:x.ti,
 const offers=[
 {code:'SOLO250',t:'₹250 off bus and stay for one traveller',only:'one traveller',ok:()=>N()===1,v:()=>N()===1?250:0},
 {code:'DUO500',t:'₹500 off bus and stay for a pair',only:'two travellers',ok:()=>N()===2,v:()=>N()===2?500:0},
-{code:'GROUP300',t:'₹300 off per person for groups of 3 or 4',only:'groups of 3 or 4',ok:()=>N()>2,v:()=>N()>2?300*N():0},
+{code:'GROUP300',t:'₹300 off per person for groups of 3 or more',only:'groups of 3 or more',ok:()=>N()>2,v:()=>N()>2?300*N():0},
 {code:'WEEKEND200',t:'₹200 off when bus and stay are booked together',v:()=>200},
 {code:'CARD10',t:'10% off your stay on a credit card, up to ₹150',v:()=>Math.min(150,Math.round(sg(st.stay)*.1))},
 {code:'RAFT100',t:'₹100 off your first activity booking',v:()=>st.raft&&st.depth!=='bare'?100:0}
