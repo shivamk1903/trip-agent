@@ -30,6 +30,12 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .side li b{display:block}
 .side li span{color:var(--mut)}
 .side li i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--blue2);color:var(--blue);display:grid;place-items:center;font-weight:900;font-size:13px}
+.wtab{display:flex;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:14px}.wtab button{flex:1;border-radius:9px;padding:9px 4px;font-size:13px;font-weight:700;color:var(--mut)}.wtab .on{background:var(--bg);color:var(--ink);box-shadow:0 1px 4px rgba(11,31,58,.14)}
+[data-pane][hidden]{display:none!important}.wq{display:grid;gap:8px;margin-bottom:10px}.wq button{text-align:left;border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px}.wq span{color:var(--mut);font-size:12px;margin-left:8px}.wq small{display:block;color:var(--mut);font-size:12px;margin-top:2px}.wq .on{border-color:var(--blue);background:var(--blue2)}
+.gets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}.gets button{text-align:left;background:var(--soft);border-radius:14px;padding:12px}.gets b{display:block;font-size:14px}.gets span{font-size:12px;color:var(--mut)}
+.wr{display:grid;grid-template-columns:1.35fr 1fr;gap:8px;margin-bottom:10px}.wr span{grid-column:1/-1;font-size:12px;color:var(--mut);margin-bottom:-4px}
+.wr input{-webkit-appearance:none;appearance:none;width:100%;height:46px;border:1px solid var(--line);border-radius:12px;background:var(--soft);color:var(--ink);font:700 15px Lato,system-ui,sans-serif;padding:0 12px;text-align:left}.wr input::-webkit-date-and-time-value{text-align:left}
+.dur.bad{color:var(--bad)}.lbls button{color:var(--blue);font-weight:700;font-size:12px;padding:4px 8px;margin:-4px 0}
 .stat{flex:none}.hint{max-width:417px;margin-left:auto;margin-right:auto;font-size:13px;color:var(--mut);text-align:center;margin-top:14px}
 .hint button{color:var(--blue);font-weight:700;padding:6px}
 @media(max-width:900px){.wrap{grid-template-columns:1fr;gap:24px;padding:20px 12px 40px}.side h1{font-size:34px}.side ul{display:none}.wrap{padding:20px 8px 40px}.side{padding:0 8px}}
@@ -460,9 +466,14 @@ async function places(p,want){
     r.L.sort((a,b)=>hit(b)-hit(a));return r;
   }catch(e){return{all:0,L:[]};}
 }
-/* The window is always the coming weekend */
-const friday=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+((5-d.getDay()+7)%7||7));return d;};
-const dateOf=h=>new Date(friday().getTime()+h*36e5);
+/* Hours are counted from the Friday on or before the day you leave */
+const dayAdd=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const friOf=d=>dayAdd(d,-((d.getDay()+2)%7));
+const nextSat=()=>{const d=new Date();return dayAdd(d,(6-d.getDay()+7)%7||7);};
+let BASE=friOf(nextSat());
+const dateOf=h=>{const d=dayAdd(BASE,Math.floor(h/24+1e-6)),m=Math.round((((h%24)+24)%24)*60)%1440;d.setHours(0,m);return d;};
+const dm=h=>dateOf(h).toLocaleDateString('en-IN',{day:'numeric',month:'short'});
+const dspan=()=>{const a=dateOf(T.W0),b=dateOf(T.W1);return(a.getMonth()===b.getMonth()?a.getDate():dm(T.W0))+' to '+dm(T.W1);};
 async function weather(p,h){
   try{const d=dateOf(h),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
     const j=await getJ(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&start_date=${k}&end_date=${k}`,5000),c=j.daily.weather_code[0];
@@ -476,7 +487,7 @@ const V=()=>T.mode,HUB=()=>({bus:'bus stand',train:'station',flight:'airport'})[
 const HRS=()=>T.W1-T.W0,SPAN=()=>dn(T.W0)+' to '+dn(T.W1),ends=()=>dn(T.W1)+' '+tm(T.W1);
 const spare=(x=0)=>Math.round((T.W1-T.b.arr-x)*60);
 let CS,CB;
-function curated(){CS=CS||stays.map(s=>({...s}));CB=CB||buses.map(b=>({...b}));T=RISHI;stays.splice(0,9,...CS.map(s=>({...s})));buses.splice(0,9,...CB.map(b=>({...b})));}
+function curated(){CS=CS||stays.map(s=>({...s}));CB=CB||buses.map(b=>({...b}));T={...RISHI};stays.splice(0,9,...CS.map(s=>({...s})));buses.splice(0,9,...CB.map(b=>({...b})));}
 function setTrip(o,d,w,W0,W1,spots,found){
   curated();
   const abroad=d.c!=='India',f=abroad?3.2:/Goa|Mumbai|Leh|Port Blair|Srinagar|Gulmarg|Bengaluru/.test(d.n)?1.4:1,km=w.km;
@@ -554,17 +565,18 @@ function go(html){scr.innerHTML=html;}
 function home(){
   run++;reset();
   go(`<div class="scr fade"><div class="home">
-  <p class="hi">Good evening, Shivam</p><h2>Where to this weekend?</h2>
+  <p class="hi">Good evening, Shivam</p><h2>Where to next?</h2>
   <div class="tabs"><div>${I.plane}Flights</div><div>${I.bed}Hotels</div><div>${I.train}Trains</div><div>${I.bus.replace('width="18" height="18"','width="22" height="22"')}Buses</div></div>
   <div class="hero"><svg class="art" viewBox="0 0 190 120" fill="none"><path d="M52 74C92 76 100 42 134 40" stroke="currentColor" stroke-opacity=".45" stroke-dasharray="4 6" stroke-width="1.5"/><g transform="translate(140 18) rotate(18)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M0 14 30 0 20 30 14 18z"/><path d="M14 18 30 0"/></g></svg>
   <div class="tag">New · Trip Agent</div>
   <h3>Tell me your free hours. I'll plan the rest.</h3>
   <p>Travel, stay, rides from the bus stand and things to do, fitted inside your window with one all-in price.</p>
   <button class="btn" id="start">Plan a trip with the agent</button></div>
+  <div class="recent" style="margin-bottom:22px"><h4>Weekend getaways from Delhi</h4><div class="gets" style="padding:0;border:0;display:grid">${[['Rishikesh','6 h by bus'],['Jaipur','Forts, food'],['Kasauli','Quiet hills']].map(x=>`<button data-get="${x[0]}"><b>${x[0]}</b><span style="margin:0">${x[1]}</span></button>`).join('')}</div></div>
   <div class="recent"><h4>Your recent searches</h4>
   <div>Delhi to Jaipur<span>Bus · 12 Jan</span></div><div>Hotels in Nainital<span>2 guests · 8 Nov</span></div></div>
   </div></div>`);
-  $('#start').onclick=chat;
+  $('#start').onclick=()=>chat();scr.querySelectorAll('[data-get]').forEach(b=>b.onclick=()=>chat('Weekend in '+b.dataset.get));
 }
 
 /* CHAT */
@@ -579,20 +591,20 @@ const user=t=>add(esc(t),'u');
 function chips(list){return new Promise(res=>{act.innerHTML=list.map((c,i)=>`<button class="chip${c.p?' pri':''}" data-i="${i}">${c.t}</button>`).join('');act.querySelectorAll('button').forEach(b=>b.onclick=()=>{act.innerHTML='';res(+b.dataset.i);});});}
 function panel(html,bind){return new Promise(res=>{act.innerHTML=html;bind(v=>{act.innerHTML='';res(v);});});}
 
-function chat(){
+function chat(pre){
   run++;
   go(`<div class="top"><button class="ib" id="bk" aria-label="Back">${I.back}</button><div class="t">Trip Agent<span class="s">Plans inside your free hours</span></div></div>
   <div class="log" id="log"></div><div class="act" id="act"></div>
   <form class="inp" id="f"><input id="msg" placeholder="Where to, and what to do?" aria-label="Message"><button aria-label="Send">${I.send}</button></form>`);
   log=$('#log');act=$('#act');const lg=log;new ResizeObserver(()=>{lg.scrollTop=lg.scrollHeight;}).observe(lg);$('#bk').onclick=home;
   $('#f').onsubmit=e=>{e.preventDefault();const v=$('#msg').value.trim();if(!v)return;$('#msg').value='';act.innerHTML='';user(v);if(onText){const f=onText;onText=null;f(v);}else{run++;flow(v).catch(()=>{});}};
-  start().catch(()=>{});
+  if(typeof pre==='string'){user(pre);flow(pre).catch(()=>{});}else start().catch(()=>{});
 }
 async function start(){
   await agent('Hi Shivam. Where are you headed, and what do you want to do there?<small>Type any town or city in the world. You can add where you start, like "Goa from Mumbai".</small>',700);
   const i=await chips([{t:'Rishikesh this weekend. Rafting, Laxman Jhula and the Ganga aarti',p:1},{t:'I only know when I\'m free'}]);
   user(i===0?'Rishikesh this weekend. Rafting, Laxman Jhula and the Ganga aarti':'I only know when I\'m free');
-  flow(i===0?'Rishikesh':null).catch(()=>{});
+  flow(i===0?'Rishikesh this weekend':null).catch(()=>{});
 }
 /* TRAVELLERS */
 function travForm(root,cta,done){
@@ -639,20 +651,68 @@ async function askTrav(){
 }
 const DELHI=PL.find(p=>p.n==='Delhi');
 const H2=h=>String(Math.round(h*2)/2).replace('.5','½');
-const wl=h=>(h>=168?'Next ':'')+dn(h)+' '+tm(h);
+const wl=h=>dn(h)+' '+dm(h)+', '+tm(h);
+const sl=h=>dn(h)+' '+dateOf(h).getDate()+', '+tm(h).replace(':00','');
+/* Any date, any time. Leave and return are set separately. */
+let WK=false;
+const ownDates=()=>{const t=dayAdd(new Date(),1);BASE=friOf(t);const h=Math.round((t-BASE)/864e5)*24;return[h+9,h+48+21];};
+function winForm(root,from,w,cta,done){
+  const p2=x=>String(x).padStart(2,'0'),ds=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate()),ts=d=>p2(d.getHours())+':'+p2(d.getMinutes());
+  const a=dateOf(w[0]),b=dateOf(w[1]),sat=nextSat(),at=(d,n,t)=>[ds(dayAdd(d,n)),t];
+  const Q=[['This weekend','Sat afternoon to early Mon',at(sat,0,'15:00'),at(sat,2,'04:30')],['Long one','Fri night to Mon morning',at(sat,-1,'19:00'),at(sat,2,'09:00')],['Next weekend','Sat afternoon to early Mon',at(sat,7,'15:00'),at(sat,9,'04:30')]].filter(q=>new Date(q[2].join('T'))>new Date());
+  const say=x=>new Date(x[0]+'T'+x[1]).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short'})+', '+tm(+x[1].slice(0,2)+x[1].slice(3)/60);
+  const row=(l,k,d)=>`<div class="wr"><span>${l}</span><input type="date" id="${k}d" min="${ds(new Date())}" value="${ds(d)}" aria-label="${l}, date"><input type="time" id="${k}t" step="300" value="${ts(d)}" aria-label="${l}, time"></div>`;
+  root.innerHTML=`<div class="wtab" role="tablist"><button type="button" role="tab" data-tab="0">Any dates</button><button type="button" role="tab" data-tab="1">Weekend getaway</button></div>
+  <div data-pane="0">${row('Leave '+from,'w1',a)}${row('Back by','w2',b)}</div>
+  <div data-pane="1" class="wq">${Q.map((q,i)=>`<button type="button" data-w="${i}"><b>${q[0]}</b><span>${q[1]}</span><small>${say(q[2])} to ${say(q[3])}</small></button>`).join('')}</div>
+  <div class="dur" id="dur" role="status"></div><button type="button" class="btn" id="wok">${cta}</button>`;
+  const I4=['w1d','w1t','w2d','w2t'].map(k=>root.querySelector('#'+k)),out=root.querySelector('#dur');
+  const read=()=>{
+    const [x,y,z,t]=I4.map(e=>e.value);if(!x||!y||!z||!t)return{err:'Pick a date and a time for both.'};
+    const A=new Date(x+'T'+y),B=new Date(z+'T'+t),base=friOf(A),h=(d,up)=>{const m=d.getHours()*60+d.getMinutes();return Math.round((dayAdd(d,0)-base)/864e5)*24+Math[up?'ceil':'floor'](m/5)/12;};
+    const v=[h(A,true),h(B,false)],n=v[1]-v[0];
+    return{base,w:v,n,err:A<new Date()?'That leaving time has already passed.':n<=0?'Your return has to be after you leave.':n<8?'That\'s only '+hm(n)+'. Give me at least 8 hours.':n>21*24?'I can plan up to 21 days at a time.':''};
+  };
+  const show=()=>{const r=read();out.classList.toggle('bad',!!r.err);out.innerHTML=r.err||`That's <b>${r.n<48?hm(r.n):Math.floor(r.n/24)+' days'+(Math.round(r.n%24)?' '+Math.round(r.n%24)+' h':'')}</b> door to door.`;};
+  /* Moving the leaving day past the return moves the return along with it */
+  let was=I4[0].value;
+  I4[0].onchange=()=>{const x=I4[0].value;if(x&&was&&I4[2].value&&I4[2].value<x){const gap=Math.round((new Date(I4[2].value)-new Date(was))/864e5);I4[2].value=ds(dayAdd(new Date(x+'T00:00'),Math.max(1,gap)));}if(x)was=x;show();};
+  I4.slice(1).forEach(e=>e.onchange=show);I4.forEach(e=>e.oninput=show);
+  const mark=()=>{const v=I4.map(e=>e.value).join();root.querySelectorAll('[data-w]').forEach(e=>{const q=Q[+e.dataset.w];e.classList.toggle('on',[...q[2],...q[3]].join()===v);});};
+  const pickW=i=>{const q=Q[i];[...q[2],...q[3]].forEach((v,i)=>I4[i].value=v);was=I4[0].value;show();mark();};
+  const tab=k=>{WK=!!k;root.querySelectorAll('[data-tab]').forEach(e=>{const on=+e.dataset.tab===k;e.classList.toggle('on',on);e.setAttribute('aria-selected',on);});root.querySelectorAll('[data-pane]').forEach(e=>e.hidden=+e.dataset.pane!==k);mark();if(k&&!root.querySelector('[data-w].on'))pickW(0);};
+  root.querySelectorAll('[data-w]').forEach(e=>e.onclick=()=>pickW(+e.dataset.w));
+  root.querySelectorAll('[data-tab]').forEach(e=>e.onclick=()=>tab(+e.dataset.tab));
+  root.querySelector('#wok').onclick=()=>{const r=read();if(r.err){show();hap('err');return;}BASE=r.base;done(r.w);};
+  show();tab(WK?1:0);
+}
+/* New dates on a finished plan: same place, same people, new timeline */
+async function editDates(){
+  openSheet('<h3>Change dates or times</h3><p class="small">I\'ll rebuild the plan for the same place and people.</p><div id="wf" style="margin-top:14px"></div>');
+  const g=T.g,old=BASE;
+  winForm($('#wf'),T.from,[T.W0,T.W1],'Update my plan',async w=>{
+    const b=$('#wok');b.disabled=true;b.textContent='Rebuilding…';const nb=BASE;BASE=old;
+    let c=null;
+    if(!isRishi(g.o,g.d,w)){
+      if(!g.sp){const [r,sp]=await Promise.all([hav(g.o,g.d)>2500?null:road(g.o,g.d),places(g.d,g.want)]);g.r=r;g.sp=sp;}
+      c=choose(g.o,g.d,g.r,w[0],w[1]);
+      if(!c.ok){b.disabled=false;b.textContent='Update my plan';const e=$('#dur');if(e){e.classList.add('bad');e.textContent=c.w?`${g.d.n} needs roughly ${Math.ceil(c.need/6)*6} hours. This leaves too little time there.`:'I can\'t find a way to get there in that time.';}return;}
+    }
+    if(!$('#wf'))return;
+    BASE=nb;if(c)setTrip(g.o,g.d,c.w,w[0],w[1],g.sp.L.slice(0,40),g.sp.all);else curated();
+    T.g=g;T.wx='';st.openId=-1;st.coupon=undefined;if(split()&&!canSplit())st.bus=1;
+    getWx(g.d);closeSheet();plan();toast('Plan rebuilt for '+dspan()+'.');
+  });
+}
+const getWx=d=>{const me=T;weather(d,Math.floor((T.o.arr+8)/24)*24+12).then(x=>{me.wx=x;const e=$('#wx');if(e&&x&&T===me){e.textContent=x;e.hidden=false;}});};
+let LASTW=null;
 let onText=null;
 const ask=async(html,opts)=>{await agent(html);act.innerHTML='';return new Promise(res=>{onText=v=>{act.innerHTML='';res(v);};if(opts)chips(opts).then(i=>{onText=null;res(i);});});};
 function winPanel(from){
-  return panel(`<div class="card"><b>Your window</b>
-  <div class="win"><div><label>Leave ${from}</label><select id="w1">${[19,30,39].map(h=>`<option value="${h}"${h===39?' selected':''}>${wl(h)}</option>`).join('')}</select></div>
-  <div><label>Back by</label><select id="w2">${[71,76.5,81,105,153,237].map(h=>`<option value="${h}"${h===76.5?' selected':''}>${wl(h)}</option>`).join('')}</select></div></div>
-  <div class="dur" id="dur"></div><button class="btn" id="wok">That's my window</button></div>`,done=>{
-    const g=()=>[+$('#w1').value,+$('#w2').value],upd=()=>{const [a,b]=g();$('#dur').innerHTML=`That's <b>${hm(b-a)}</b> door to door.`;};
-    $('#w1').onchange=$('#w2').onchange=upd;upd();
-    $('#wok').onclick=()=>done(g());
-  });
+  let w=LASTW;if(!w){if(WK){BASE=friOf(nextSat());w=[39,76.5];}else w=ownDates();}
+  return panel('<div class="card"><b>Your window</b><div id="wf" style="margin-top:10px"></div></div>',done=>winForm($('#wf'),from,w,'That\'s my window',done));
 }
-async function askWin(from){const w=await winPanel(from);user(`${wl(w[0])} to ${wl(w[1])}, from ${from}`);return w;}
+async function askWin(from){const w=await winPanel(from);LASTW=w;user(`${wl(w[0])} to ${wl(w[1])}, from ${from}`);return w;}
 /* Turn what they typed into a place on the map */
 async function where(text){
   for(let n=0;;n++){
@@ -688,7 +748,7 @@ async function suggest(o,w){
   user(L[i].d.n);return{o,d:L[i].d,want:[]};
 }
 async function flow(text){
-  Object.assign(st,{stay:0,bus:0,raft:true,money:false,openId:-1,coupon:undefined});onText=null;
+  Object.assign(st,{stay:0,bus:0,raft:true,money:false,openId:-1,coupon:undefined});onText=null;LASTW=null;WK=/weekend/i.test(text||'');
   let g,w;
   if(text===null){
     await agent('Sure. When can you leave, and when do you have to be back?');
@@ -712,13 +772,13 @@ async function flow(text){
     user(k?'Show me places that fit':'Change my window');
     if(k)g=await suggest(o,w);else w=await askWin(o.n);
   }
-  if(isRishi(g.o,g.d,w)){curated();await agent('I\'ll build it around rafting, Laxman Jhula and the Ganga aarti.');}
+  if(isRishi(g.o,g.d,w)){curated();T.g={...g};await agent('I\'ll build it around rafting, Laxman Jhula and the Ganga aarti.');}
   else{
-    setTrip(g.o,g.d,c.w,w[0],w[1],sp1.L.slice(0,14),sp1.all);
+    setTrip(g.o,g.d,c.w,w[0],w[1],sp1.L.slice(0,40),sp1.all);T.g={...g,r,sp:sp1};
     const L=T.spots;
     await agent(`${T.n} works by ${V()}: ${Math.round(T.w.km).toLocaleString('en-IN')} km, about ${about(T.w.h)} each way. That leaves about ${about(T.w.ground)} there.<small>${L.length?`Building it around ${L.slice(0,3).map(x=>x.n).join(', ')}. These are real places from Wikipedia.`:'I couldn\'t load places to see there, so your days stay open.'}${T.abroad?' You\'ll need a passport and maybe a visa. I haven\'t checked entry rules.':''}</small>`,1100);
   }
-  const me=T;weather(g.d,Math.floor((T.o.arr+8)/24)*24+12).then(x=>{me.wx=x;const e=$('#wx');if(e&&x&&T===me){e.textContent=x;e.hidden=false;}});
+  getWx(g.d);
   await askTrav();
   await agent(`You have ${H2(HRS())} hours. Are you working around time or money this trip?`);
   const m=await chips([{t:'Time. Make the most of every hour',p:1},{t:'Money. Keep it under a budget'}]);
@@ -765,7 +825,7 @@ function plan(first){
     ${x.tag?`<span class="tag">${x.tag}</span>`:''}${x.fr?`<div class="fr">${x.fr}</div>`:''}
     <div class="ex"><div class="why">Why this</div><p>${x.why}</p><div class="acts">${x.swap?`<span class="p" data-swap="${x.swap}">${x.swap==='stay'?'See other stays':'See 2 alternatives'}</span>`:''}${x.fr?'<span data-v="1">Verify on operator page ↗</span>':''}${x.wp?`<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(x.wp.replace(/ /g,'_'))}" target="_blank" rel="noopener">Read about it ↗</a>`:''}${x.raft?`<span data-rm="1">${T.cur?'Remove':'Remove guide'}</span>`:''}</div></div></div></div>`;}).join('');
   const levers=lev();
-  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to chat">${I.back}</button><div class="t">${T.n}, ${HRS()<80?'this weekend':dn(T.W0)+' to '+dn(T.W1)}<span class="s">From ${T.from} · ${pax()} · <button id="tv" style="color:var(--blue);font-weight:700;padding:0">Edit</button></span></div></div>
+  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to chat">${I.back}</button><div class="t">${T.n}, ${dspan()}<span class="s">From ${T.from} · ${pax()} · <button id="tv" style="color:var(--blue);font-weight:700;padding:0">Edit</button></span></div></div>
   <div class="steer">${I.wheel}<span>You steer. Change any piece; the rest stays put.</span></div><div class="seg" id="seg">${[['bare','Just there and back'],['light','Light plan'],['full','Every hour']].map(([k,t])=>`<button data-k="${k}" class="${st.depth===k?'on':''}">${t}</button>`).join('')}</div>
   <div class="scr" id="ps">
   <div class="price"><div class="row"><div><div class="big" id="tot">${inr(c.total)}</div><div class="lab">per person, all-in${T.cur?'':', estimated'}${N()>1?` · ${inr(c.total*N())} for ${N()}`:''}${st.money?` · budget ${inr(st.budget)}`:''}</div></div>${stat}</div>
@@ -774,12 +834,12 @@ function plan(first){
   <div class="deal">${party().code}: ${party().t}</div>
   <div class="bk${st.bk?' on':''}">${Object.entries(c).filter(([k,v])=>k!=='total'&&v).map(([k,v])=>`<div>${k}<b>${inr(v)}</b></div>`).join('')}<div>Total<b>${inr(c.total)}</b></div></div></div>
   ${st.money&&diff<0?`<div class="over"><b>I couldn't fit everything under ${inr(st.budget)}.</b><p>Here are ways to close the ${inr(-diff)} gap. Pick one; nothing else changes.</p><div class="lev">${levers}</div></div>`:''}
-  <div class="wbar"><div class="track">${Array.from({length:10},(_,i)=>i*24+21).filter(h=>h<T.W1&&h+9>T.W0).map(h=>{const a=Math.max(h,T.W0),b=Math.min(h+9,T.W1);return`<div class="night" style="left:${(a-T.W0)/HRS()*100}%;width:${(b-a)/HRS()*100}%"></div>`;}).join('')}${segs}</div><div class="lbls"><span>${wl(T.W0).replace(':00','')}</span><span>${dn((T.W0+T.W1)/2)}</span><span>${wl(T.W1).replace(':00','')}</span></div></div>
+  <div class="wbar"><div class="track">${Array.from({length:Math.ceil(T.W1/24)+1},(_,i)=>i*24-3).filter(h=>h<T.W1&&h+9>T.W0).map(h=>{const a=Math.max(h,T.W0),b=Math.min(h+9,T.W1);return`<div class="night" style="left:${(a-T.W0)/HRS()*100}%;width:${(b-a)/HRS()*100}%"></div>`;}).join('')}${segs}</div><div class="lbls"><span>${sl(T.W0)}</span><button id="ed">Change dates</button><span>${sl(T.W1)}</span></div></div>
   <div class="legend"><span><i style="background:var(--blue)"></i>Travel</span><span><i style="background:var(--navy)"></i>Stay</span><span><i style="background:#7fb8ff"></i>Things to do</span></div>
   <div class="tl">${tl}</div></div>
   <div class="dock"><div class="qk"><button class="chip" data-q="cheap">Make it cheaper</button><button class="chip" data-q="stay">Change the stay</button>${hasAct()?`<button class="chip" data-q="raft">Skip ${T.cur?'rafting':'the guide'}</button>`:''}</div>
   <div class="row"><button class="btn" id="rev">Review and book · ${inr(c.total*N())}</button></div></div>`);
-  $('#bk').onclick=chat;$('#tv').onclick=()=>editTrav(keep);
+  $('#bk').onclick=chat;$('#tv').onclick=()=>editTrav(keep);$('#ed').onclick=editDates;
   $('#more').onclick=()=>{st.bk=!st.bk;keep();};
   $('#seg').onclick=e=>{const k=e.target.dataset.k;if(k&&k!==st.depth){st.depth=k;st.openId=-1;keep();toast(k==='bare'?'Showing only travel and stay. Plan the rest when you get there.':k==='full'?'Added meals so every hour is covered.':'Back to a light plan.');}};
   scr.querySelectorAll('.bc').forEach(b=>b.onclick=e=>{
