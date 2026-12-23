@@ -30,7 +30,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .side li b{display:block}
 .side li span{color:var(--mut)}
 .side li i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--blue2);color:var(--blue);display:grid;place-items:center;font-weight:900;font-size:13px}
-.hint{font-size:13px;color:var(--mut);text-align:center;margin-top:14px}
+.stat{flex:none}.hint{max-width:417px;margin-left:auto;margin-right:auto;font-size:13px;color:var(--mut);text-align:center;margin-top:14px}
 .hint button{color:var(--blue);font-weight:700;padding:6px}
 @media(max-width:900px){.wrap{grid-template-columns:1fr;gap:24px;padding:20px 12px 40px}.side h1{font-size:34px}.side ul{display:none}.wrap{padding:20px 8px 40px}.side{padding:0 8px}}
 </style>
@@ -45,7 +45,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 <li><i>3</i><div><b>Proof on every block</b><span>Why it was picked, how fresh the availability is, and two alternatives.</span></div></li>
 <li><i>4</i><div><b>Swap one piece, keep the rest</b><span>A prebooked room that wasn't there forced one person to start over.</span></div></li>
 </ul>
-<p class="meta">Shivam, 264205025, M.Des, IIT Guwahati. Student design exercise, not affiliated with MakeMyTrip. Prices, operators and availability are simulated.</p>
+<p class="meta">Shivam, 264205025, M.Des, IIT Guwahati. Student design exercise, not affiliated with MakeMyTrip. Places, distances and weather are live. Prices, schedules and availability are simulated.</p>
 </section>
 
 <div>
@@ -110,7 +110,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 <div class="toast" id="toast"></div>
 </div>
 </div>
-<p class="hint">Simulated prices and availability · <button id="restart">Start over</button> · <button id="theme">Dark mode</button></p>
+<p class="hint">Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" style="color:inherit">OpenStreetMap</a> · Places from Wikipedia · Weather from Open-Meteo<br>Simulated prices and availability · <button id="restart">Start over</button> · <button id="theme">Dark mode</button></p>
 </div>
 </div>
 
@@ -234,6 +234,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:30px}
 .bc .ex .why{font-size:12px;font-weight:900;color:var(--mut);margin-bottom:4px}
 .bc .acts{display:flex;gap:8px;flex-wrap:wrap}
 .bc .acts span{border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;background:var(--soft)}
+.bc .acts a{border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700;background:var(--soft);color:var(--blue);text-decoration:none}
 .bc .acts span.p{background:var(--blue);color:#fff}
 .dock{flex:none;border-top:1px solid var(--line);background:var(--bg);padding:10px 16px 14px}
 .qk{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
@@ -362,14 +363,166 @@ const rooms=()=>Math.ceil(N()/2);
 const isDorm=i=>i===1||i===4;
 const sg=i=>stays[i].price*(isDorm(i)?N():rooms()); /* whole group */
 const sp=i=>sg(i)/N(); /* per person */
-const ride=()=>150*Math.ceil(N()/3)/N();
+const ride=()=>T.fare*Math.ceil(N()/3)/N();
 const pax=()=>N()+(N()>1?' travellers':' traveller');
 const names=()=>{const a=st.trav.map(t=>esc(t.n));if(a.length>3)return a[0]+' and '+(a.length-1)+' others';return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];};
 const beds=i=>N()===1?stays[i].kind:stays[i].kind.replace(/^[^,]+/,m=>isDorm(i)?N()+' dorm beds':rooms()>1?rooms()+' rooms':m+' for '+N());
 let st;
-function reset(){st={trav:ROSTER.slice(0,1).map(t=>({...t})),path:'anchored',money:false,budget:5000,depth:'light',stay:0,bus:0,raft:true,openId:-1,bk:false};}
+function reset(){st={trav:ROSTER.slice(0,1).map(t=>({...t})),path:'anchored',money:false,budget:5000,depth:'light',stay:0,bus:0,raft:true,openId:-1,bk:false};curated();}
+const hasAct=()=>blocks().some(x=>x.raft);
+const actSave=()=>{const a=costs().total,r=st.raft;st.raft=false;const b=costs().total;st.raft=r;return a-b;};
+const cap1=s=>s[0].toUpperCase()+s.slice(1);
 
+/* ANY PLACE: live map, route, places and weather. Prices and seats stay simulated. */
+const PL=`Goa,panjim,panaji|15.4909,73.8278,1|Goa;Jaipur,jaypur,jaipur city|26.9124,75.7873,1|Rajasthan;Udaipur|24.5764,73.6835,1|Rajasthan;Jodhpur|26.2968,73.0184,1|Rajasthan;Jaisalmer|26.9124,70.9126,1|Rajasthan;Pushkar|26.4899,74.5521,0|Rajasthan;Agra,taj mahal|27.1751,78.0421,1|Uttar Pradesh;Varanasi,banaras,benaras,kashi|25.3109,83.0107,1|Uttar Pradesh;Ayodhya|26.7956,82.1943,1|Uttar Pradesh;Lucknow|26.8600,80.9150,1|Uttar Pradesh;Prayagraj,allahabad|25.4300,81.8600,1|Uttar Pradesh;Mathura,vrindavan|27.5036,77.6695,1|Uttar Pradesh;Rishikesh|30.1244,78.3215,0|Uttarakhand;Haridwar|29.9560,78.1710,1|Uttarakhand;Mussoorie,masoori|30.4540,78.0770,0|Uttarakhand;Dehradun|30.3240,78.0410,1|Uttarakhand;Nainital|29.3860,79.4570,0|Uttarakhand;Auli,joshimath|30.5290,79.5700,0|Uttarakhand;Manali|32.2432,77.1892,0|Himachal Pradesh;Kasol|32.0100,77.3150,0|Himachal Pradesh;Shimla|31.1040,77.1730,0|Himachal Pradesh;Kasauli|30.9010,76.9650,0|Himachal Pradesh;Dharamshala,mcleodganj,mcleod ganj|32.2360,76.3240,0|Himachal Pradesh;Amritsar|31.6200,74.8765,1|Punjab;Chandigarh|30.7410,76.7900,1|Chandigarh;Srinagar,kashmir|34.0880,74.8200,0|Jammu and Kashmir;Gulmarg|34.0500,74.3800,0|Jammu and Kashmir;Leh,ladakh|34.1640,77.5840,0|Ladakh;Delhi,new delhi,dilli|28.6300,77.2200,1|Delhi;Mumbai,bombay|18.9300,72.8320,1|Maharashtra;Pune|18.5190,73.8550,1|Maharashtra;Lonavala|18.7500,73.4070,1|Maharashtra;Mahabaleshwar|17.9240,73.6580,0|Maharashtra;Ahmedabad|23.0260,72.5870,1|Gujarat;Bhuj,kutch|23.2530,69.6690,1|Gujarat;Dwarka|22.2380,68.9680,1|Gujarat;Bhopal|23.2500,77.4000,1|Madhya Pradesh;Indore|22.7180,75.8550,1|Madhya Pradesh;Ujjain|23.1830,75.7680,1|Madhya Pradesh;Khajuraho|24.8520,79.9200,1|Madhya Pradesh;Bengaluru,bangalore|12.9760,77.5930,1|Karnataka;Mysuru,mysore|12.3050,76.6550,1|Karnataka;Coorg,madikeri|12.4210,75.7390,0|Karnataka;Hampi|15.3350,76.4600,0|Karnataka;Gokarna|14.5430,74.3190,0|Karnataka;Chennai,madras|13.0600,80.2800,1|Tamil Nadu;Puducherry,pondicherry|11.9330,79.8330,0|Puducherry;Ooty|11.4060,76.6950,0|Tamil Nadu;Kodaikanal|10.2320,77.4870,0|Tamil Nadu;Madurai|9.9195,78.1193,1|Tamil Nadu;Rameswaram|9.2880,79.3170,1|Tamil Nadu;Kochi,cochin,kerala|9.9660,76.2420,1|Kerala;Munnar|10.0890,77.0600,0|Kerala;Alappuzha,alleppey|9.4960,76.3390,1|Kerala;Varkala|8.7350,76.7050,1|Kerala;Hyderabad|17.3616,78.4747,1|Telangana;Tirupati|13.6500,79.4200,1|Andhra Pradesh;Visakhapatnam,vizag|17.7140,83.3230,1|Andhra Pradesh;Kolkata,calcutta|22.5580,88.3510,1|West Bengal;Darjeeling|27.0410,88.2660,0|West Bengal;Gangtok,sikkim|27.3310,88.6140,0|Sikkim;Puri|19.8050,85.8250,1|Odisha;Bhubaneswar|20.2450,85.8340,1|Odisha;Patna|25.6110,85.1440,1|Bihar;Bodh Gaya,bodhgaya,gaya|24.6960,84.9910,1|Bihar;Madhubani,mithila|26.3540,86.0720,1|Bihar;Darbhanga|26.1540,85.8970,1|Bihar;Guwahati,assam|26.1840,91.7460,1|Assam;Kaziranga|26.5780,93.1710,0|Assam;Shillong,meghalaya|25.5710,91.8830,0|Meghalaya;Cherrapunji,sohra|25.2840,91.7210,0|Meghalaya;Tawang|27.5860,91.8590,0|Arunachal Pradesh;Port Blair,andaman|11.6690,92.7370,0|Andaman and Nicobar`.split(';').map(r=>{const [n,c,s]=r.split('|'),[a,o,t]=c.split(',').map(Number),k=n.split(',');return{n:k[0],k:k.map(x=>x.toLowerCase()),lat:a,lon:o,rail:!!t,s,c:'India'};});
+const AIR='Delhi 28.556 77.100;Goa 15.380 73.831;Jaipur 26.824 75.812;Udaipur 24.617 73.896;Jodhpur 26.251 73.049;Jaisalmer 26.889 70.865;Varanasi 25.452 82.859;Ayodhya 26.749 82.151;Lucknow 26.761 80.889;Prayagraj 25.440 81.734;Dehradun 30.190 78.180;Kullu 31.877 77.154;Kangra 32.165 76.263;Amritsar 31.710 74.797;Chandigarh 30.673 76.788;Srinagar 33.987 74.774;Leh 34.136 77.547;Mumbai 19.089 72.868;Pune 18.582 73.920;Ahmedabad 23.077 72.635;Bhuj 23.288 69.670;Jamnagar 22.466 70.013;Bhopal 23.287 77.337;Indore 22.722 75.801;Khajuraho 24.817 79.919;Bengaluru 13.199 77.706;Mangaluru 12.961 74.890;Hubballi 15.362 75.085;Chennai 12.994 80.171;Coimbatore 11.030 77.043;Madurai 9.835 78.093;Kochi 10.152 76.392;Thiruvananthapuram 8.482 76.920;Hyderabad 17.240 78.429;Tirupati 13.633 79.543;Visakhapatnam 17.721 83.225;Kolkata 22.655 88.447;Bagdogra 26.681 88.329;Bhubaneswar 20.244 85.818;Patna 25.591 85.088;Gaya 24.744 84.951;Darbhanga 26.193 85.917;Guwahati 26.106 91.586;Shillong 25.704 91.979;Jorhat 26.732 94.175;Port Blair 11.641 92.730;Paris 49.010 2.548;London 51.470 -0.454;Dubai 25.253 55.366;Abu Dhabi 24.433 54.651;Singapore 1.364 103.992;Bangkok 13.690 100.750;Phuket 8.113 98.317;Bali 8.748S 115.167;Kathmandu 27.697 85.359;Colombo 7.181 79.884;Male 4.192 73.529;Kuala Lumpur 2.746 101.710;Hanoi 21.221 105.807;Tokyo 35.772 140.393;Osaka 34.435 135.244;Seoul 37.460 126.441;Hong Kong 22.308 113.918;Istanbul 41.262 28.742;Rome 41.800 12.239;Milan 45.630 8.723;Barcelona 41.297 2.083;Amsterdam 52.310 4.768;Zurich 47.458 8.555;Berlin 52.362 13.501;New York 40.641 -73.778;San Francisco 37.619 -122.375;Los Angeles 33.942 -118.409;Toronto 43.677 -79.631;Sydney 33.947S 151.179;Melbourne 37.669S 144.841;Cairo 30.122 31.406;Tbilisi 41.669 44.955'.split(';').map(r=>{const p=r.split(' '),o=+p.pop(),z=p.pop(),a=parseFloat(z)*(/S$/.test(z)?-1:1);return{n:p.join(' '),lat:a,lon:o};});
+const STOP=new Set('i we me my us you a an the to in at for of on and or is it this next weekend week days day trip travel plan make want wanna would like go going visit visiting explore see book please from with friends family solo want some near around holiday vacation mujhe hume humein hum main mai jana jaana hai h he hain chahiye chalo chalte karo karna kar do banao bana ka ki ke ko liye se mein me ghumna ghoomna ghumne jaane jane tak aur bhi plz pls hi hello hey can lets let take tour beach beaches fort forts temple temples food cafe cafes mountains mountain hills snow trek trekking rafting history nature nightlife party shopping quiet museum museums lakes waterfall waterfalls wildlife church churches market markets'.split(' '));
+const DAYS=['Fri','Sat','Sun','Mon','Tue','Wed','Thu'],FULL={Fri:'Friday',Sat:'Saturday',Sun:'Sunday',Mon:'Monday',Tue:'Tuesday',Wed:'Wednesday',Thu:'Thursday'};
+const dn=h=>DAYS[Math.floor(h/24+1e-6)%7];
+const tm=h=>{let m=Math.round(((h%24)+24)%24*12)*5;m%=1440;const H=Math.floor(m/60);return(H%12||12)+':'+String(m%60).padStart(2,'0')+(H<12?' am':' pm');};
+const hm=h=>{const m=Math.round(h*60);return Math.floor(m/60)+' h'+(m%60?' '+m%60+' m':'');};
+const about=h=>h<1?Math.max(5,Math.round(h*12)*5)+' min':(Math.round(h*2)/2+' h').replace('.5','½');
+const rnd=(x,s=10)=>Math.round(x/s)*s;
+const hav=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return 12742*Math.asin(Math.sqrt(x));};
+const getJ=async(u,ms=9000)=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw Error(r.status);return await r.json();}finally{clearTimeout(k);}};
+const lev2=(a,b)=>{const d=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const q=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]!==b[j-1]));p=q;}}return d[b.length];};
+const words=t=>t.toLowerCase().replace(/[^\p{L}\p{M}\s'-]/gu,' ').split(/\s+/).filter(Boolean);
+function known(text){
+  const w=words(text);
+  for(let n=3;n;n--)for(let i=0;i+n<=w.length;i++){const g=w.slice(i,i+n).join(' '),p=PL.find(p=>p.k.includes(g));if(p)return p;}
+  let best=null,bd=9;
+  if(w.filter(x=>!STOP.has(x)).length<3)for(const x of w)if(x.length>4&&!STOP.has(x))for(const p of PL)for(const k of p.k){const d=lev2(x,k);if(d<=(x.length>7?2:1)&&d<bd){bd=d;best=p;}}
+  return best;
+}
+/* "Goa from Mumbai" gives a place and a starting city */
+function parse(text){
+  const m=/\bfrom\s+([\p{L}\s]+?)(?=\s+(?:to|this|next|on|for|in|with|by)\b|[,.!?]|$)/iu.exec(text);
+  let from=null,rest=text;
+  if(m){from=m[1].trim();rest=text.replace(m[0],' ');}
+  else{const s=/([\p{L}]+)\s+se\s+/iu.exec(text);if(s&&known(s[1])){from=s[1];rest=text.replace(s[0],' ');}}
+  const t=/\b(?:to|visit|visiting|explore|in)\s+([\p{L}\s'-]+?)(?=\s+(?:this|next|on|for|with|by|and|in)\b|[,.!?]|$)/iu.exec(rest);
+  const clean=s=>s.split(/[,.!?;]/)[0].split(/\s+/).filter(x=>!STOP.has(x.toLowerCase())).join(' ').trim();
+  return{from,rest,q:(t&&clean(t[1]))||clean(rest)||rest.split(/[,.!?;]/).map(clean).find(Boolean)||''};
+}
+const AREA=/^(state|country|region|continent|province)$/,OKT=/^(city|town|village|hamlet|municipality|suburb|neighbourhood|quarter|county|district|state_district|city_district|island|archipelago|locality|borough|tourism|attraction|natural|peak|valley|national_park|protected_area|postcode|isolated_dwelling|historic|leisure|water|bay|beach)$/;
+async function search(q){
+  const j=await getJ('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&accept-language=en&limit=6&q='+encodeURIComponent(q));
+  const seen=new Set();
+  return j.filter(x=>AREA.test(x.addresstype)||OKT.test(x.addresstype)).map(x=>({n:safe(x.name||x.display_name.split(',')[0]).trim(),lat:+x.lat,lon:+x.lon,s:safe(x.address.state||x.address.region),c:safe(x.address.country),area:AREA.test(x.addresstype)&&+x.importance>.3,rail:false})).filter(p=>{const k=p.n+p.s+p.c;return!seen.has(k)&&seen.add(k);}).slice(0,3);
+}
+const safe=x=>String(x||'').replace(/[<>&"`]/g,'');
+const label=p=>[p.n,p.s!==p.n&&p.s,p.c!==p.n&&p.c].filter(Boolean).join(', ');
+async function road(a,b){
+  try{const j=await getJ(`https://router.project-osrm.org/route/v1/driving/${a.lon},${a.lat};${b.lon},${b.lat}?overview=false`,7000),r=j.routes&&j.routes[0],w=j.waypoints||[];
+    if(r&&w.every(x=>x.distance<25000))return{km:r.distance/1000,h:r.duration/3600,live:true};return null;
+  }catch(e){return guess(a,b);}
+}
+const guess=(a,b)=>{const k=hav(a,b)*1.35;return{km:k,h:k/62};};
+const nearAir=p=>{const a=AIR.map(x=>({...x,d:hav(x,p)})).sort((x,y)=>x.d-y.d)[0];return a.d<260?a:{n:'the nearest',lat:p.lat,lon:p.lon,d:25,x:1};};
+/* Pick the way to travel that leaves the most sensible time there */
+function choose(o,d,r,W0,W1){
+  const km=hav(o,d),abroad=d.c!==o.c,ways=[];
+  if(r&&r.km<1100){const b=r.h*1.6+.3;if(b<=14)ways.push({mode:'bus',h:b,lead:1,home:.42,km:r.km});}
+  if(r&&o.rail&&d.rail&&r.km>180&&r.km<1700)ways.push({mode:'train',h:r.km/66+.5,lead:1.25,home:.42,km:r.km});
+  const A=nearAir(o),B=nearAir(d);
+  if(km>220&&(A.n!==B.n||A.x||B.x))ways.push({mode:'flight',h:km/760+.8+(km>9000?5:km>4500?3:km>3000?1.5:0),lead:abroad?4:3,home:1.25,km,A,B});
+  for(const w of ways){
+    let dep=Math.ceil((W0+w.lead)*2)/2;if(dep%24<5&&w.mode!=='bus')dep=Math.floor(dep/24)*24+5.5;
+    let arr=Math.floor((W1-w.home)*12)/12,bd=Math.floor((arr-w.h)*12)/12;
+    const x=((bd%24)+24)%24;if(x<5&&x>0){bd=Math.floor(bd/24)*24-(w.mode==='flight'?2.5:1);arr=Math.ceil((bd+w.h)*12)/12;}
+    const tk=w.mode==='flight'?Math.max(w.B.x?20:4,w.B.d*1.35):6;
+    w.tk=tk;w.th=w.mode==='flight'?Math.max(.4,tk/(tk>60?32:38)):.35;
+    w.o={dep,arr:Math.ceil((dep+w.h)*12)/12};w.b={dep:bd,arr};
+    w.buf=w.mode==='flight'?(abroad?3:1.75):.5;
+    w.stay=[w.o.arr+w.th+(w.mode==='flight'?.5:.1),bd-w.buf-w.th];w.ground=w.stay[1]-w.stay[0];
+  }
+  const good=ways.filter(w=>w.ground>=9);
+  const b=good.find(w=>w.mode==='bus'&&(w.h<=9||w.h<=13&&W1-W0>54&&w.km<620))||good.find(w=>w.mode==='train'&&w.h<=14)||good.find(w=>w.mode==='flight')||good.sort((a,b)=>a.h-b.h)[0];
+  if(b)return{ok:true,w:b};
+  const w=ways.sort((a,b)=>b.ground-a.ground)[0];
+  return{ok:false,w,need:w?Math.ceil(W1-W0-w.ground+14):0};
+}
+const SEE=/temple|mandir|fort\b|fortress|palace|beach|lake|waterfall|falls|museum|monument|mausoleum|tomb|cave|garden|park\b|sanctuary|monaster|gompa|church|cathedral|basilica|abbey|mosque|gurdwara|gurudwara|sikh|shrine|stupa|pagoda|ghat|market|bazaar|valley|viewpoint|mountain|peak|hill\b|island|tower|bridge|square|plaza|heritage|castle|zoo|gallery|aquarium|ruins|archaeolog|cliff|stepwell|observatory|landmark|statue|ashram|haveli|opera|harbou?r|historic|amphitheat|arena|canyon|volcano|wheel|pilgrimage|hot spring|promenade|\barch\b|triumphal|ossuary|dargah|ropeway|\btrek\b|mountain pass/i;
+const SKIP=/constituency|district|division|tehsil|taluka|school|college|universit|hospital|railway|station|airport|compan|stadium|cricket|football|institut|diocese|locality|highway|politic|film|airline|newspaper|hotel|shopping|\bmall\b|neighbou?rhood|suburb|municipal|administrative|census|murder|attack|massacre|rape|riot|disaster|accident|battle|siege|earthquake|bombing|crash|festival|dynasty|language|people|dispute|gyanvapi|prison|cemetery|military|army|event|treaty|award|list of|species|bank\b|court\b|government|parliament|assembly|\(\d{4}\s*(–|-|to)|\bformer\b(?! hindu)|medal\b|empire|kingdom|princely|republic|\bfire\b|skyscraper|mansion|brand|fashion|club\b|\bport in|cremat|shipyard|zone of|nightclub|cabaret|art installation/i;
+async function places(p,want){
+  const run1=async(km,x='')=>{
+    const j=await getJ('https://en.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&origin=*&generator=search&gsrlimit=50&gsrnamespace=0&gsrqiprofile=popular_inclinks_pv&prop=description|coordinates&colimit=50&gsrsearch='+encodeURIComponent(`nearcoord:${km}km,${p.lat.toFixed(4)},${p.lon.toFixed(4)}${x}`));
+    const all=((j.query&&j.query.pages)||[]).sort((a,b)=>a.index-b.index);
+    return{all:all.length,L:all.filter(x=>x.description&&x.coordinates&&x.title.toLowerCase()!==p.n.toLowerCase()&&(SEE.test(x.description)||SEE.test(x.title))&&!SKIP.test(x.description+' '+x.title)&&!/^(\w+\s){0,2}(city|town|village|capital|state|region|river)\b/i.test(x.description)).map(x=>({n:safe(x.title.replace(/\s*\(.*\)$/,'').replace(/,.*$/,'')),t:x.title,desc:safe(x.description),km:hav(p,{lat:x.coordinates[0].lat,lon:x.coordinates[0].lon})}))};
+  };
+  try{let r=await run1(12);if(r.L.length<6){const q=await run1(35);if(q.L.length>r.L.length)r=q;}
+    for(const k of [...new Set(want)].slice(0,2)){const q=await run1(30,' '+k);r.L.unshift(...q.L.filter(a=>(a.desc+' '+a.n).toLowerCase().includes(k)&&!r.L.some(b=>b.t===a.t)).slice(0,4));r.all+=q.all;}
+    const hit=x=>want.some(w=>(x.desc+' '+x.n).toLowerCase().includes(w));
+    r.L.sort((a,b)=>hit(b)-hit(a));return r;
+  }catch(e){return{all:0,L:[]};}
+}
+/* The window is always the coming weekend */
+const friday=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+((5-d.getDay()+7)%7||7));return d;};
+const dateOf=h=>new Date(friday().getTime()+h*36e5);
+async function weather(p,h){
+  try{const d=dateOf(h),k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    const j=await getJ(`https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&start_date=${k}&end_date=${k}`,5000),c=j.daily.weather_code[0];
+    return `${dn(h)} in ${p.n}: ${Math.round(j.daily.temperature_2m_min[0])} to ${Math.round(j.daily.temperature_2m_max[0])}°C, ${c<2?'clear':c<4?'cloudy':c<50?'foggy':c<70?'rain likely':c<80?'snow likely':c<83?'showers':c<87?'snow showers':'thunderstorms'}`;
+  }catch(e){return'';}
+}
+const WANT=t=>words(t).map(w=>w.replace(/(e?s)$/,'')).map(w=>w==='church'||w==='churche'?'church':w).filter(w=>/^(beach|fort|temple|museum|lake|waterfall|wildlife|church|market|palace|garden|monaster|mosque|mountain|cave|island|park)/.test(w)).map(w=>w==='wildlife'?'sanctuary':w);
+let T;
+const RISHI={n:'Rishikesh',cur:true,mode:'bus',from:'Delhi',W0:39,W1:76.5,near:'Laxman Jhula',fare:150,cab:'Auto',o:{dep:41.5,arr:47.75},b:{dep:70.5,arr:76+1/12},food:700,act:'rafting',spots:[]};
+const V=()=>T.mode,HUB=()=>({bus:'bus stand',train:'station',flight:'airport'})[T.mode];
+const HRS=()=>T.W1-T.W0,SPAN=()=>dn(T.W0)+' to '+dn(T.W1),ends=()=>dn(T.W1)+' '+tm(T.W1);
+const spare=(x=0)=>Math.round((T.W1-T.b.arr-x)*60);
+let CS,CB;
+function curated(){CS=CS||stays.map(s=>({...s}));CB=CB||buses.map(b=>({...b}));T=RISHI;stays.splice(0,9,...CS.map(s=>({...s})));buses.splice(0,9,...CB.map(b=>({...b})));}
+function setTrip(o,d,w,W0,W1,spots,found){
+  curated();
+  const abroad=d.c!=='India',f=abroad?3.2:/Goa|Mumbai|Leh|Port Blair|Srinagar|Gulmarg|Bengaluru/.test(d.n)?1.4:1,km=w.km;
+  const A=w.stay[0],Z=w.stay[1];let nights=0;for(let h=27;h<Z;h+=24)if(h>A)nights++;
+  const nt=nights?nights+(nights>1?' nights':' night'):'day use',q=nights||.6,near=spots[0]?spots[0].n:d.n+' centre';
+  T={n:d.n,d,from:o.n,mode:w.mode,W0,W1,o:w.o,b:w.b,w,near,abroad,spots,found,nights,cab:w.mode==='flight'||abroad?'Cab':'Auto',fare:rnd(Math.min(abroad?6000:4500,Math.max(150,w.tk*(w.mode==='flight'?24:25)*(abroad?2.6:1)))),food:rnd(900*f*Math.max(1,Math.round((Z-A)/24)),50),act:'the guided visit',f};
+  const P=x=>rnd(x*f*q,10),fr=n=>'Simulated availability · '+n+' left';
+  stays.splice(0,9,
+  {name:'Private room in '+d.n,kind:'Private room, '+nt,price:P(1300),dist:'near '+near,why:'A mid-priced private room close to the first place on your plan. Price is an estimate for this kind of stay.',fresh:fr('5 rooms')},
+  {name:'Hostel bed in '+d.n,kind:'Dorm bed, '+nt,price:P(650),dist:'near the centre',why:'The cheapest option. Shared bathroom and lockers.',fresh:fr('12 beds')},
+  {name:'Room with a view in '+d.n,kind:'Better room, '+nt,price:P(2100),dist:'near '+near,why:'Costs more, for a bigger room and a better setting.',fresh:fr('1 room')},
+  {name:'Guest house in '+d.n,kind:'Private room, '+nt,price:P(1400),dist:'near '+near,why:'Same area and room type.',fresh:'Confirmed just now'},
+  {name:'Second hostel in '+d.n,kind:'Dorm bed, '+nt,price:P(700),dist:'near the centre',why:'The closest dorm still open.',fresh:'Confirmed just now'});
+  const p=w.mode==='bus'?km*3.2+80:w.mode==='train'?km*1.1+250:abroad?6000+km*3.1:2400+km*1.9;
+  const nm={bus:['AC sleeper','Non-AC seater',.7],train:['AC 3-tier','Sleeper class',.42],flight:['Full-service airline','Low-cost airline',.82]}[w.mode];
+  buses.splice(0,9,{name:nm[0],price:rnd(p)},{name:nm[1],price:rnd(p*nm[2])});
+}
+function genBlocks(){
+  const s=stays[st.stay],b=buses[st.bus],w=T.w,L=[],W=T.W0,sh=N()>1?' · fare shared':'',cap=V()[0].toUpperCase()+V().slice(1);
+  const add=(h,o)=>L.push({...o,at:h,d:dn(h),t:tm(h)}),hubs=w.A?[w.A.n+' airport',w.B.n+' airport']:[T.from,T.n];
+  add(T.o.dep,{ic:T.mode==='flight'?'plane':T.mode,ti:cap+' to '+(w.B&&w.B.d>40&&!w.B.x?w.B.n:T.n),su:`${b.name} · ${hubs[0]} to ${hubs[1]} · arrives ${dn(T.o.arr)} ${tm(T.o.arr)}`,pr:b.price,core:1,cat:'travel',swap:'bus',why:`Leaves ${about(T.o.dep-W)} after your window opens, which covers getting to the ${HUB()}. ${Math.round(w.km)} km, about ${about(w.h)}. Timing is an estimate, not a real schedule.`,fr:'Simulated availability · 11 seats left',h:[T.o.dep-W,T.o.arr-W]});
+  const lx=`About ${Math.round(w.tk)} km from the ${HUB()}. Most apps leave this ride out, so it is in your total.`;
+  add(T.o.arr+(T.mode==='flight'?.5:.1),{ic:'auto',ti:T.cab+' to your stay',su:`From the ${HUB()} · ${about(w.th)}`+sh,pr:ride(),core:1,cat:'last',tag:'Often left out',why:lx});
+  add(w.stay[0],{ic:'stay',ti:s.name,su:`${beds(st.stay)} · ${s.dist}`,pr:sp(st.stay),core:1,cat:'stay',swap:'stay',why:s.why,fr:s.fresh,h:[w.stay[0]-W,Math.min(w.stay[1]-W,w.stay[0]-W+(T.nights?8:2))]});
+  let k=0;const Q=[...T.spots],sun=/beach|lake|ghat|view|hill|bridge|island|tower|cliff|harbou?r/i;
+  for(let day=0;day<=Math.floor(w.stay[1]/24);day++){
+    const D=day*24,fits=(a,l)=>D+a>=w.stay[0]+.7&&D+a+l<=w.stay[1]+.1;
+    if(fits(8,.7))add(D+8,{ic:'food',ti:'Breakfast near your stay',su:'In your food estimate',pr:0,full:1,why:'Easy start before the day fills up.'});
+    [[9.5,2.5],[13.5,2],[17,1.5]].forEach(([a,l],i)=>{
+      if(!fits(a,l)||!Q.length)return;
+      let j=0;if(i===2){const z=Q.findIndex(x=>sun.test(x.desc+x.n));if(z>=0)j=z;}
+      const x=Q.splice(j,1)[0],g=k++===0&&st.raft,fee=/fort\b|palace|museum|zoo|garden|gallery|castle|aquarium|tower/i.test(x.desc)?rnd(100*T.f,10):0;
+      const o={ic:/beach|lake|ghat|waterfall|falls|island|harbou?r/i.test(x.desc)?'raft':/temple|mandir|church|cathedral|mosque|gurd|monaster|shrine|stupa|ashram/i.test(x.desc)?'aarti':'walk',su:`${x.desc.replace(/^./,c=>c.toUpperCase())} · ${x.km<1?'under 1':Math.round(x.km)} km from the centre`,why:'A real place from Wikipedia, picked because it is well known and fits this slot. Check opening hours before you go.',wp:x.t,h:[D+a-W,D+a+l-W]};
+      if(g)add(D+a,{...o,ti:'Guided visit: '+x.n,pr:rnd(500*T.f),cat:'act',raft:1,fr:'Simulated availability · 12 spots left'});
+      else add(D+a,{...o,ti:x.n,pr:fee,cat:'entry',tag:fee?'Entry fee estimated':''});
+    });
+    if(!Q.length&&fits(9.5,8)&&!L.some(x=>x.at>=D+9&&x.at<D+18&&x.cat==='entry'))add(D+9.5,{ic:'walk',ti:'Open day',su:'Nothing planned. Rest, wander or add a day trip',pr:0,why:'I ran out of well-known places close by, so I left this day free instead of padding it.',h:[D+9.5-W,D+17-W]});
+    if(fits(20,1))add(D+20,{ic:'food',ti:'Dinner',su:'In your food estimate',pr:0,full:1,why:'Close to your stay.'});
+  }
+  add(w.stay[1],{ic:'auto',ti:T.cab+' to the '+HUB(),su:about(w.th)+` · reach ${about(w.buf)} early`+sh,pr:ride(),core:1,cat:'last',why:`Leaves a ${about(w.buf)} buffer before your ${V()}.`});
+  const sx=split();
+  add(T.b.dep,{ic:T.mode==='flight'?'plane':T.mode,ti:`${cap} back to ${T.from}`+(sx?', in 2 '+PLU():''),su:sx?splitTxt(b):`${b.name} · arrives ${dn(T.b.arr)} ${tm(T.b.arr)}`,pr:b.price,core:1,cat:'travel',swap:'bus',why:sx?splitWhy():`Gets you in ${about(spare()/60)} before your ${ends()} deadline.`,fr:`Simulated availability · ${st.bus?ROOMY:SEATS} seats left together`,h:[T.b.dep-W,T.b.arr-W]});
+  return L.sort((a,b)=>a.at-b.at);
+}
+const PLU=()=>({bus:'buses',train:'trains',flight:'flights'})[T.mode];
+const splitTxt=b=>`${b.name} · ${SEATS} on the ${tm(T.b.dep)} (arrives ${tm(T.b.arr)}), ${N()-SEATS} on the ${tm(T.b.dep+.25)} (arrives ${tm(T.b.arr+.25)})`;
+const splitWhy=()=>`Only ${SEATS} seats are left together on the ${tm(T.b.dep)}. The ${tm(T.b.dep+.25)} still gets the rest home ${spare(.25)} minutes before ${tm(T.W1)}. First ${V()}: ${list(groups()[0])}. Second ${V()}: ${list(groups()[1])}.`;
 function blocks(){
+  const keepB=x=>(st.depth==='bare'?x.core:true)&&(st.depth==='full'||!x.full)&&(st.raft||T.cur!==true||!x.raft);
+  if(!T.cur)return genBlocks().filter(keepB);
   const s=stays[st.stay],b=buses[st.bus];
   const L=[
   {d:'Sat',t:'5:30 pm',ic:'bus',ti:'Bus to Rishikesh',su:`${b.name} · Kashmere Gate to Rishikesh ISBT · arrives 11:45 pm`,pr:b.price,core:1,cat:'travel',swap:'bus',why:'Leaves 2.5 hours after your window opens, so you are not rushing from work. Best on-time record of the evening buses.',fr:`Checked 2 min ago · 11 seats left`,h:[2.5,8.75]},
@@ -387,7 +540,7 @@ function blocks(){
 }
 function costs(){
   const B=blocks(),sum=c=>B.filter(x=>x.cat===c).reduce((a,x)=>a+x.pr,0);
-  const c={Travel:sum('travel'),'Last-mile rides':sum('last'),Stay:sum('stay'),Activities:sum('act'),'Entry fees':sum('entry'),'Food, estimated':st.depth==='bare'?0:FOOD};
+  const c={Travel:sum('travel'),'Last-mile rides':sum('last'),Stay:sum('stay'),Activities:sum('act'),'Entry fees':sum('entry'),[T.cur?'Food, estimated':'Food and local rides, estimated']:st.depth==='bare'?0:T.food};
   c.total=Object.values(c).reduce((a,b)=>a+b,0);return c;
 }
 function toast(t){toastEl.textContent=t;toastEl.classList.add('on');clearTimeout(toast.k);toast.k=setTimeout(()=>toastEl.classList.remove('on'),2600);}
@@ -428,23 +581,21 @@ function chat(){
   <div class="log" id="log"></div><div class="act" id="act"></div>
   <form class="inp" id="f"><input id="msg" placeholder="Where to, and what to do?" aria-label="Message"><button aria-label="Send">${I.send}</button></form>`);
   log=$('#log');act=$('#act');const lg=log;new ResizeObserver(()=>{lg.scrollTop=lg.scrollHeight;}).observe(lg);$('#bk').onclick=home;
-  $('#f').onsubmit=e=>{e.preventDefault();const v=$('#msg').value.trim();if(!v||act.dataset.free!=='1')return;$('#msg').value='';act.dataset.free='0';act.innerHTML='';user(v);flow(0,true).catch(()=>{});};
+  $('#f').onsubmit=e=>{e.preventDefault();const v=$('#msg').value.trim();if(!v)return;$('#msg').value='';act.innerHTML='';user(v);if(onText){const f=onText;onText=null;f(v);}else{run++;flow(v).catch(()=>{});}};
   start().catch(()=>{});
 }
 async function start(){
-  await agent('Hi Shivam. Where are you headed, and what do you want to do there?<small>Only know when you\'re free? I can suggest places that fit.</small>',700);
-  act.dataset.free='1';
+  await agent('Hi Shivam. Where are you headed, and what do you want to do there?<small>Type any town or city in the world. You can add where you start, like "Goa from Mumbai".</small>',700);
   const i=await chips([{t:'Rishikesh this weekend. Rafting, Laxman Jhula and the Ganga aarti',p:1},{t:'I only know when I\'m free'}]);
-  act.dataset.free='0';
   user(i===0?'Rishikesh this weekend. Rafting, Laxman Jhula and the Ganga aarti':'I only know when I\'m free');
-  flow(i).catch(()=>{});
+  flow(i===0?'Rishikesh':null).catch(()=>{});
 }
 /* TRAVELLERS */
 function travForm(root,cta,done){
   let n=N();const d=ROSTER.map((t,i)=>({...(st.trav[i]||t)}));
   const draw=()=>{
     root.innerHTML=`<div class="cnt"><b>Travellers</b><div><button type="button" data-c="-1" aria-label="One less"${n<2?' disabled':''}>−</button><b>${n}</b><button type="button" data-c="1" aria-label="One more"${n>=MAX?' disabled':''}>+</button></div></div>
-    <p class="small" style="margin:-6px 0 12px">${n>SEATS?`Only ${SEATS} seats are left together on the AC bus back. ${n} of you can split into 2 buses or take the non-AC bus.`:`${SEATS} seats are left together on the AC bus back.${n>3?' Up to '+MAX+' per booking.':''}`}</p>
+    <p class="small" style="margin:-6px 0 12px">${n>SEATS?`Only ${SEATS} seats are left together on the ${buses[0].name} back. ${n} of you can split into 2 ${PLU()} or take the ${buses[1].name}.`:`${SEATS} seats are left together on the ${buses[0].name} back.${n>3?' Up to '+MAX+' per booking.':''}`}</p>
     <div class="tr" style="margin-bottom:4px"><p class="trl">Name</p><p class="trl">Age</p><p class="trl">Gender</p></div>
     <div class="trs">${d.slice(0,n).map((t,i)=>`<div class="tr"><input data-i="${i}" data-k="n" maxlength="24" value="${esc(t.n)}" placeholder="Traveller ${i+1}" aria-label="Name of traveller ${i+1}"><input data-i="${i}" data-k="a" inputmode="numeric" maxlength="2" value="${esc(t.a)}" placeholder="Age" aria-label="Age of traveller ${i+1}"><select data-i="${i}" data-k="g" aria-label="Gender of traveller ${i+1}">${['','Male','Female','Other'].map(g=>`<option value="${g}"${g===t.g?' selected':''}>${g||'Select'}</option>`).join('')}</select></div>`).join('')}</div>
     <p class="terr" role="alert"></p><button type="button" class="btn" data-ok="1">${cta}</button>`;
@@ -462,62 +613,117 @@ function travForm(root,cta,done){
 }
 function editTrav(after){
   openSheet('<h3>Who is travelling?</h3><p class="small">Prices update for everyone.</p><div id="tf" style="margin-top:14px"></div>');
-  travForm($('#tf'),'Update travellers',()=>{closeSheet();after();toast('Updated for '+pax()+'.'+(split()?' The bus back is split in 2.':N()>SEATS?' Everyone is on the non-AC bus together.':''));});
+  travForm($('#tf'),'Update travellers',()=>{closeSheet();after();toast('Updated for '+pax()+'.'+(split()?` The ${V()} back is split in 2.`:N()>SEATS?` Everyone is on the ${buses[1].name} together.`:''));});
 }
 async function askTrav(){
   await agent(`How many of you are travelling?<small>Up to ${MAX} per booking.</small>`,700);
   const k=await chips([{t:'Just me'},{t:'2 of us',p:1},{t:'3 of us'},{t:'4 or more'}]);
   user(['Just me','2 of us','3 of us','4 or more'][k]);
   st.trav=ROSTER.slice(0,k+1).map(t=>({...t}));
-  await agent(k?'Who\'s coming? The bus and the stay need a name, age and gender for each person.'+(k===3?' Tap + to add more, up to '+MAX+'.':''):'Check your details. The bus and the stay need your name, age and gender.',700);
+  await agent(k?'Who\'s coming? The '+V()+' and the stay need a name, age and gender for each person.'+(k===3?' Tap + to add more, up to '+MAX+'.':''):'Check your details. The '+V()+' and the stay need your name, age and gender.',700);
   await panel('<div class="card" id="tf"></div>',done=>travForm($('#tf'),'Save details',done));
   user(st.trav.map(t=>t.n+', '+t.a+', '+t.g).join(' · '));
   if(N()>SEATS){
     const two=adults(st.trav)>1,x=N()-SEATS;
-    await agent(`Only <b>${SEATS} seats</b> are left together on the 10:30 pm AC bus back, and there are ${N()} of you. Everything else fits all of you.<small>${two?'Both options get everyone home before 4:30 am.':'Each bus needs an adult, so I kept you together.'}</small>`,1000);
-    const c=await chips([...(two?[{t:`Split into 2 buses: ${SEATS} at 10:30 pm, ${x} at 10:45 pm`,p:1}]:[]),{t:`Stay together: non-AC bus, ${ROOMY} seats, ${inr(500)} less each`,p:!two}]);
-    st.bus=two&&c===0?0:1;user(st.bus?'Stay together on the non-AC bus':'Split into 2 buses');
-    if(!st.bus)await agent(`Done. An adult is on each bus.<small>10:30 pm: ${list(groups()[0])}<br>10:45 pm: ${list(groups()[1])}</small>`,800);
+    await agent(`Only <b>${SEATS} seats</b> are left together on the ${tm(T.b.dep)} ${buses[0].name} back, and there are ${N()} of you. Everything else fits all of you.<small>${two?`Both options get everyone home before ${tm(T.W1)}.`:`Each ${V()} needs an adult, so I kept you together.`}</small>`,1000);
+    const c=await chips([...(two?[{t:`Split into 2 ${PLU()}: ${SEATS} at ${tm(T.b.dep)}, ${x} at ${tm(T.b.dep+.25)}`,p:1}]:[]),{t:`Stay together: ${buses[1].name}, ${ROOMY} seats, ${inr(2*(buses[0].price-buses[1].price))} less each`,p:!two}]);
+    st.bus=two&&c===0?0:1;user(st.bus?`Stay together on the ${buses[1].name}`:`Split into 2 ${PLU()}`);
+    if(!st.bus)await agent(`Done. An adult is on each ${V()}.<small>${tm(T.b.dep)}: ${list(groups()[0])}<br>${tm(T.b.dep+.25)}: ${list(groups()[1])}</small>`,800);
   }else st.bus=0;
   const o=party(),n=N();
-  await agent(`<b>${o.code}</b> fits you: ${o.t.toLowerCase()}. I'll compare it with every other offer at checkout.<small>${n===1?'Going solo, a dorm bed can also bring the price down by '+inr(sp(0)-sp(1))+'.':n===3?'Three of you need two rooms. Dorm beds would save '+inr(sp(0)-sp(1))+' each.':'Sharing rooms and autos also saves '+inr(stays[0].price-sp(0)+300-2*ride())+' each compared with going solo.'}</small>`,1000);
+  await agent(`<b>${o.code}</b> fits you: ${o.t.toLowerCase()}. I'll compare it with every other offer at checkout.<small>${n===1?'Going solo, a dorm bed can also bring the price down by '+inr(sp(0)-sp(1))+'.':n===3?'Three of you need two rooms. Dorm beds would save '+inr(sp(0)-sp(1))+' each.':'Sharing rooms and '+T.cab.toLowerCase()+'s also saves '+inr(stays[0].price-sp(0)+2*T.fare-2*ride())+' each compared with going solo.'}</small>`,1000);
 }
-function winPanel(){
+const DELHI=PL.find(p=>p.n==='Delhi');
+const H2=h=>String(Math.round(h*2)/2).replace('.5','½');
+const wl=h=>(h>=168?'Next ':'')+dn(h)+' '+tm(h);
+let onText=null;
+const ask=async(html,opts)=>{await agent(html);act.innerHTML='';return new Promise(res=>{onText=v=>{act.innerHTML='';res(v);};if(opts)chips(opts).then(i=>{onText=null;res(i);});});};
+function winPanel(from){
   return panel(`<div class="card"><b>Your window</b>
-  <div class="win"><div><label>Leave Delhi</label><select id="w1"><option>Fri 7:00 pm</option><option>Sat 6:00 am</option><option selected>Sat 3:00 pm</option></select></div>
-  <div><label>Back by</label><select id="w2"><option>Sun 11:00 pm</option><option selected>Mon 4:30 am</option><option>Mon 9:00 am</option></select></div></div>
+  <div class="win"><div><label>Leave ${from}</label><select id="w1">${[19,30,39].map(h=>`<option value="${h}"${h===39?' selected':''}>${wl(h)}</option>`).join('')}</select></div>
+  <div><label>Back by</label><select id="w2">${[71,76.5,81,105,153,237].map(h=>`<option value="${h}"${h===76.5?' selected':''}>${wl(h)}</option>`).join('')}</select></div></div>
   <div class="dur" id="dur"></div><button class="btn" id="wok">That's my window</button></div>`,done=>{
-    const H={'Fri 7:00 pm':-20,'Sat 6:00 am':-9,'Sat 3:00 pm':0,'Sun 11:00 pm':32,'Mon 4:30 am':37.5,'Mon 9:00 am':42};
-    const upd=()=>{const h=H[$('#w2').value]-H[$('#w1').value];$('#dur').innerHTML=`That's <b>${Math.floor(h)} h${h%1?' 30 m':''}</b> door to door.`;};
+    const g=()=>[+$('#w1').value,+$('#w2').value],upd=()=>{const [a,b]=g();$('#dur').innerHTML=`That's <b>${hm(b-a)}</b> door to door.`;};
     $('#w1').onchange=$('#w2').onchange=upd;upd();
-    $('#wok').onclick=()=>{const a=$('#w1').value,b=$('#w2').value;if(a!=='Sat 3:00 pm'||b!=='Mon 4:30 am')toast('This prototype plans for Sat 3 pm to Mon 4:30 am');done(`${a} to ${b}, from Delhi`);};
+    $('#wok').onclick=()=>done(g());
   });
 }
-async function flow(i,typed){
-  st.path=i===1?'open':'anchored';
-  if(i===1){
-    await agent('Sure. When can you leave, and when do you have to be back?');
-    user(await winPanel());
-    await askTrav();
-    await agent('Here are three places that fit 37½ hours from Delhi. Prices are per person, all-in.',1400);
-    const pick=await panel(`<div class="dest">
-      <button data-d="0"><span class="n">Rishikesh</span><span class="p">${inr(costs().total)}</span><span class="m">6 h by bus · 20 h there · rafting, cafés, Ganga aarti</span></button>
-      <button data-d="1"><span class="n">Jaipur</span><span class="p">${inr(552+costs().total)}</span><span class="m">5.5 h by bus · 22 h there · forts, old city food</span></button>
-      <button data-d="2"><span class="n">Kasauli</span><span class="p">${inr(252+costs().total)}</span><span class="m">6.5 h by bus · 18 h there · quiet hills, short walks</span></button></div>`,done=>act.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.dataset.d!=='0'){toast('This prototype builds the Rishikesh plan');return;}done();}));
-    user('Rishikesh. Rafting, Laxman Jhula and the aarti');
-    await agent('Good pick. I\'ll build it around those three.');
-  }else{
-    await agent(`${typed?'Got it. I\'ll plan Rishikesh':'Rishikesh it is'}, built around rafting, Laxman Jhula and the Ganga aarti. When can you leave, and when do you have to be back?`);
-    user(await winPanel());
-    await askTrav();
+async function askWin(from){const w=await winPanel(from);user(`${wl(w[0])} to ${wl(w[1])}, from ${from}`);return w;}
+/* Turn what they typed into a place on the map */
+async function where(text){
+  for(let n=0;;n++){
+    const p=parse(text);let o=DELHI,msg='';
+    const look=async q=>{try{return await search(q);}catch(e){msg='I couldn\'t reach the map just now. Check your internet and type the place again.';return[];}};
+    if(p.from){o=known(p.from)||(await look(p.from))[0];if(!o){o=DELHI;if(!msg)await agent(`I couldn't find "${esc(p.from)}", so I'll start from Delhi.`,500);}}
+    let d=known(p.rest);
+    if(!d&&!msg&&p.q.length>1){
+      const L=await look(p.q),q=p.q.toLowerCase();
+      if(L.length===1&&(L[0].n.toLowerCase().includes(q)||lev2(L[0].n.toLowerCase(),q)<3))d=L[0];
+      else if(L.length){
+        const i=await ask('Which one do you mean?',[...L.map((x,i)=>({t:label(x),p:!i})),{t:'None of these'}]);
+        if(typeof i==='string'){text=i;continue;}
+        user(i<L.length?label(L[i]):'None of these');if(i<L.length)d=L[i];else msg='No problem. Type the town and the state or country, like "Kasol, Himachal".';
+      }else if(!msg)msg=`I couldn't find "${esc(p.q)}" on the map. Check the spelling, or add the state or country.`;
+    }
+    if(d&&d.area){msg=`${d.n} is a big area. Which town or city should I plan around?`;d=null;}
+    if(d&&hav(o,d)<30){msg=`That's where you're starting from. Where would you like to go from ${o.n}?`;d=null;}
+    if(d)return{o,d,want:WANT(text)};
+    text=await ask(msg||'Which place do you have in mind? A town or city anywhere works.');
   }
-  await agent('You have 37½ hours. Are you working around time or money this trip?');
+}
+const PICKS=['Rishikesh','Jaipur','Kasauli','Nainital','Agra','Amritsar','Mussoorie','Udaipur','Varanasi','Lonavala','Mahabaleshwar','Goa','Coorg','Puducherry','Mysuru','Hampi','Darjeeling','Shillong','Puri','Munnar','Manali','Jaisalmer','Leh','Srinagar'];
+const isRishi=(o,d,w)=>d.n==='Rishikesh'&&d.rail===false&&o.n==='Delhi'&&w[0]===39&&w[1]===76.5;
+async function suggest(o,w){
+  const all=PICKS.map(n=>PL.find(p=>p.n===n)).filter(d=>hav(o,d)>60).map(d=>({d,c:choose(o,d,guess(o,d),w[0],w[1])})).filter(x=>x.c.ok).sort((a,b)=>Math.abs(a.c.w.h*2/(w[1]-w[0])-.3)-Math.abs(b.c.w.h*2/(w[1]-w[0])-.3)),L=[];
+  for(const x of all)if(L.length<3&&!L.some(y=>y.d.s===x.d.s&&all.length>4))L.push(x);
+  if(!L.length)return where(await ask('Nothing on my list fits that window well. Type a place closer to '+o.n+'.'));
+  await agent(`These fit ${H2(w[1]-w[0])} hours from ${o.n}. Prices are estimates per person, all-in.<small>Or type any other place.</small>`,1000);
+  L.forEach(x=>{if(isRishi(o,x.d,w))curated();else setTrip(o,x.d,x.c.w,w[0],w[1],[],0);x.p=costs().total+(T.cur?0:rnd(500*T.f));});
+  const i=await new Promise(res=>{onText=v=>{act.innerHTML='';res(v);};panel(`<div class="dest">${L.map((x,i)=>`<button data-d="${i}"><span class="n">${x.d.n}</span><span class="p">~${inr(x.p)}</span><span class="m">${x.d.s} · ${about(x.c.w.h)} by ${x.c.w.mode} · ${about(x.c.w.ground)} there</span></button>`).join('')}</div>`,done=>act.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>done(+b.dataset.d))).then(v=>{onText=null;res(v);});});
+  if(typeof i==='string')return where(/\bfrom\b/i.test(i)?i:i+' from '+o.n);
+  user(L[i].d.n);return{o,d:L[i].d,want:[]};
+}
+async function flow(text){
+  Object.assign(st,{stay:0,bus:0,raft:true,money:false,openId:-1,coupon:undefined});onText=null;
+  let g,w;
+  if(text===null){
+    await agent('Sure. When can you leave, and when do you have to be back?');
+    w=await askWin('Delhi');g=await suggest(DELHI,w);
+  }else{
+    g=await where(text);
+    await agent(`${esc(g.d.n)}${g.d.s&&g.d.s!==g.d.n?', '+g.d.s:g.d.c&&g.d.c!=='India'?', '+g.d.c:''} it is. When can you leave ${g.o.n}, and when do you have to be back?`);
+    w=await askWin(g.o.n);
+  }
+  let c,r,sp1;
+  for(;;){
+    const {o,d,want}=g;
+    if(isRishi(o,d,w))break;
+    const far=hav(o,d)>2500;
+    [r,sp1]=await Promise.all([far?null:road(o,d),places(d,want)]);
+    c=choose(o,d,r,w[0],w[1]);
+    if(c.ok)break;
+    const x=c.w;
+    await agent(x?`${d.n} doesn't fit ${H2(w[1]-w[0])} hours. The quickest way is about ${about(x.h)} each way by ${x.mode}, plus getting to and from the ${x.mode==='flight'?'airport':'station'}. ${x.ground>1?`You'd have only ${about(x.ground)} there.`:'You\'d have to turn straight back.'}<small>You'd need roughly ${Math.ceil(c.need/6)*6} hours to make it worth it.</small>`:`I can't find a sensible way to get to ${d.n} from ${o.n}.`,900);
+    const k=await chips([{t:'Change my window',p:1},{t:'Show me places that fit'}]);
+    user(k?'Show me places that fit':'Change my window');
+    if(k)g=await suggest(o,w);else w=await askWin(o.n);
+  }
+  if(isRishi(g.o,g.d,w)){curated();await agent('I\'ll build it around rafting, Laxman Jhula and the Ganga aarti.');}
+  else{
+    setTrip(g.o,g.d,c.w,w[0],w[1],sp1.L.slice(0,14),sp1.all);
+    const L=T.spots;
+    await agent(`${T.n} works by ${V()}: ${Math.round(T.w.km).toLocaleString('en-IN')} km, about ${about(T.w.h)} each way. That leaves about ${about(T.w.ground)} there.<small>${L.length?`Building it around ${L.slice(0,3).map(x=>x.n).join(', ')}. These are real places from Wikipedia.`:'I couldn\'t load places to see there, so your days stay open.'}${T.abroad?' You\'ll need a passport and maybe a visa. I haven\'t checked entry rules.':''}</small>`,1100);
+  }
+  const me=T;weather(g.d,Math.floor((T.o.arr+8)/24)*24+12).then(x=>{me.wx=x;const e=$('#wx');if(e&&x&&T===me){e.textContent=x;e.hidden=false;}});
+  await askTrav();
+  await agent(`You have ${H2(HRS())} hours. Are you working around time or money this trip?`);
   const m=await chips([{t:'Time. Make the most of every hour',p:1},{t:'Money. Keep it under a budget'}]);
   if(m===1){
     st.money=true;user('Money. Keep it under a budget');
     await agent('What\'s your limit per person, all-in?',700);
-    const b=await panel(`<div class="card"><div class="bud"><span class="small">Per person, all-in</span><b id="bv">${inr(st.budget)}</b></div>
-      <input type="range" id="br" min="3000" max="8000" step="250" value="${st.budget}" aria-label="Budget"><div class="small" style="margin:2px 0 12px">Includes rides from the bus stand, entry fees and food.</div><button class="btn" id="bok">Set budget</button></div>`,done=>{
+    const t=costs().total,s=t>20000?1000:250,R=T.cur?[3000,8000,5000]:[rnd(t*.5,s),rnd(t*1.6,s),rnd(t*1.05,s)];
+    const b=await panel(`<div class="card"><div class="bud"><span class="small">Per person, all-in</span><b id="bv">${inr(R[2])}</b></div>
+      <input type="range" id="br" min="${R[0]}" max="${R[1]}" step="${s}" value="${R[2]}" aria-label="Budget"><div class="small" style="margin:2px 0 12px">Includes rides from the ${HUB()}, entry fees and food.</div><button class="btn" id="bok">Set budget</button></div>`,done=>{
       $('#br').oninput=e=>$('#bv').textContent=inr(+e.target.value);$('#bok').onclick=()=>done(+$('#br').value);});
     st.budget=b;user(`Under ${inr(b)} per person`);
   }else user('Time. Make the most of every hour');
@@ -527,12 +733,11 @@ async function flow(i,typed){
   await agent('On it. I\'ll show you what I check as I go.',700);
   await sleep(500);think();
 }
-
 /* THINKING */
 async function think(){
   const r=++run;
-  const S=[['Reading your window','Sat 3:00 pm to Mon 4:30 am · 37 h 30 m'],['Checked 42 buses between Delhi and Rishikesh','7 leave after 3 pm and get you back before 4:30 am'],['Looked at 26 stays near Laxman Jhula','Kept 3 that accept check-in after midnight'],['Rafting on Sunday morning',`Calmer water, 12 seats left`],['Added what most apps leave out','Autos from the bus stand and the ashram entry fee']];
-  go(`<div class="scr fade"><div class="think"><svg viewBox="0 0 320 70" width="100%" height="70" fill="none" style="color:var(--blue)"><path d="M6 60C80 60 90 14 160 20s90 34 150 6" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 6"/><g><path d="M-9 -7 9 0 -9 7 -5 0z" fill="currentColor"/><animateMotion dur="3.2s" repeatCount="indefinite" rotate="auto" path="M6 60C80 60 90 14 160 20s90 34 150 6"/></g></svg><span class="small">Building your plan</span><h2>Fitting Rishikesh into 37½ hours</h2>
+  const S=!T.cur?[['Reading your window',`${wl(T.W0)} to ${wl(T.W1)} · ${hm(HRS())}`],[`Measuring ${T.from} to ${T.n}`,`${Math.round(T.w.km).toLocaleString('en-IN')} km · about ${about(T.w.h)} by ${V()}`],['Looking for places worth your time',T.spots.length?`Read ${T.found} Wikipedia pages near ${T.n}, kept ${T.spots.length}`:'Nothing loaded, so your days stay open'],['Working back from your deadline',`Home by ${dn(T.b.arr)} ${tm(T.b.arr)}, ${about(spare()/60)} to spare`],['Added what most apps leave out',`${T.cab}s from the ${HUB()}, entry fees and food`]]:[['Reading your window','Sat 3:00 pm to Mon 4:30 am · 37 h 30 m'],['Checked 42 buses between Delhi and Rishikesh','7 leave after 3 pm and get you back before 4:30 am'],['Looked at 26 stays near Laxman Jhula','Kept 3 that accept check-in after midnight'],['Rafting on Sunday morning',`Calmer water, 12 seats left`],['Added what most apps leave out','Autos from the bus stand and the ashram entry fee']];
+  go(`<div class="scr fade"><div class="think"><svg viewBox="0 0 320 70" width="100%" height="70" fill="none" style="color:var(--blue)"><path d="M6 60C80 60 90 14 160 20s90 34 150 6" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 6"/><g><path d="M-9 -7 9 0 -9 7 -5 0z" fill="currentColor"/><animateMotion dur="3.2s" repeatCount="indefinite" rotate="auto" path="M6 60C80 60 90 14 160 20s90 34 150 6"/></g></svg><span class="small">Building your plan</span><h2>Fitting ${T.n} into ${H2(HRS())} hours</h2>
   <ul class="steps">${S.map(s=>`<li><span class="ck">✓</span><div>${s[0]}<small>${s[1]}</small></div></li>`).join('')}</ul>
   <div class="skel"></div><div class="skel" style="width:85%"></div><div class="skel" style="width:92%"></div>
   <button class="small" id="skip" style="padding:10px 0">Skip</button></div></div>`);
@@ -548,45 +753,46 @@ function plan(first){
   const c=costs(),B=blocks();
   const diff=st.budget-c.total;
   const stat=st.money?(diff>=0?`<span class="stat">${inr(diff)} under budget</span>`:`<span class="stat bad">${inr(-diff)} over budget</span>`):`<span class="stat">Fits your window</span>`;
-  const segs=B.filter(x=>x.h).map(x=>`<span class="${x.ic==='bus'?'tv':x.ic==='stay'?'st':'ac'}" style="left:${x.h[0]/37.5*100}%;width:${(x.h[1]-x.h[0])/37.5*100}%"></span>`).join('');
+  const segs=B.filter(x=>x.h).map(x=>`<span class="${x.cat==='travel'?'tv':x.ic==='stay'?'st':'ac'}" style="left:${x.h[0]/HRS()*100}%;width:${(x.h[1]-x.h[0])/HRS()*100}%"></span>`).join('');
   let day='';
-  const tl=B.map((x,i)=>{const hd=x.d!==day?`<div class="day">${x.d==='Sat'?'Saturday':'Sunday into Monday'}</div>`:'';day=x.d;
+  const tl=B.map((x,i)=>{const hd=x.d!==day?`<div class="day">${T.cur?(x.d==='Sat'?'Saturday':'Sunday into Monday'):FULL[x.d]+' '+dateOf(x.at).toLocaleDateString('en-IN',{day:'numeric',month:'short'})}</div>`:'';day=x.d;
     return hd+`<div class="blk" style="animation-delay:${first?i*70:0}ms"><div class="tm">${x.t}</div><div class="bc${st.openId===i?' open':''}" data-b="${i}" role="button" tabindex="0">
-    <div class="h"><span class="ic">${I[x.ic]}</span><div><div class="ti">${x.ti}</div><div class="su">${x.su}</div></div><span class="pr">${x.pr?inr(x.pr*(x.ic==='bus'||x.ic==='raft'?1:1)):x.full?'':'Free'}</span></div>
+    <div class="h"><span class="ic">${I[x.ic]}</span><div><div class="ti">${x.ti}</div><div class="su">${x.su}</div></div><span class="pr">${x.pr?inr(x.pr):x.full||!T.cur?'':'Free'}</span></div>
     ${x.tag?`<span class="tag">${x.tag}</span>`:''}${x.fr?`<div class="fr">${x.fr}</div>`:''}
-    <div class="ex"><div class="why">Why this</div><p>${x.why}</p><div class="acts">${x.swap?`<span class="p" data-swap="${x.swap}">${x.swap==='stay'?'See other stays':'See 2 alternatives'}</span>`:''}${x.fr?'<span data-v="1">Verify on operator page ↗</span>':''}${x.raft?'<span data-rm="1">Remove</span>':''}</div></div></div></div>`;}).join('');
+    <div class="ex"><div class="why">Why this</div><p>${x.why}</p><div class="acts">${x.swap?`<span class="p" data-swap="${x.swap}">${x.swap==='stay'?'See other stays':'See 2 alternatives'}</span>`:''}${x.fr?'<span data-v="1">Verify on operator page ↗</span>':''}${x.wp?`<a href="https://en.wikipedia.org/wiki/${encodeURIComponent(x.wp.replace(/ /g,'_'))}" target="_blank" rel="noopener">Read about it ↗</a>`:''}${x.raft?`<span data-rm="1">${T.cur?'Remove':'Remove guide'}</span>`:''}</div></div></div></div>`;}).join('');
   const levers=lev();
-  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to chat">${I.back}</button><div class="t">Rishikesh, this weekend<span class="s">From Delhi · ${pax()} · <button id="tv" style="color:var(--blue);font-weight:700;padding:0">Edit</button></span></div></div>
+  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to chat">${I.back}</button><div class="t">${T.n}, ${HRS()<80?'this weekend':dn(T.W0)+' to '+dn(T.W1)}<span class="s">From ${T.from} · ${pax()} · <button id="tv" style="color:var(--blue);font-weight:700;padding:0">Edit</button></span></div></div>
   <div class="steer">${I.wheel}<span>You steer. Change any piece; the rest stays put.</span></div><div class="seg" id="seg">${[['bare','Just there and back'],['light','Light plan'],['full','Every hour']].map(([k,t])=>`<button data-k="${k}" class="${st.depth===k?'on':''}">${t}</button>`).join('')}</div>
   <div class="scr" id="ps">
-  <div class="price"><div class="row"><div><div class="big" id="tot">${inr(c.total)}</div><div class="lab">per person, all-in${N()>1?` · ${inr(c.total*N())} for ${N()}`:''}${st.money?` · budget ${inr(st.budget)}`:''}</div></div>${stat}</div>
+  <div class="price"><div class="row"><div><div class="big" id="tot">${inr(c.total)}</div><div class="lab">per person, all-in${T.cur?'':', estimated'}${N()>1?` · ${inr(c.total*N())} for ${N()}`:''}${st.money?` · budget ${inr(st.budget)}`:''}</div></div>${stat}</div>
   <button class="more" id="more">${st.bk?'Hide':'See'} what's inside</button>
+  <div class="small" id="wx" style="margin-top:8px"${T.wx?'':' hidden'}>${T.wx||''}</div>
   <div class="deal">${party().code}: ${party().t}</div>
-  <div class="bk${st.bk?' on':''}">${Object.entries(c).filter(([k,v])=>k!=='total'&&(v||k==='Entry fees')).map(([k,v])=>`<div>${k}<b>${inr(v)}</b></div>`).join('')}<div>Total<b>${inr(c.total)}</b></div></div></div>
+  <div class="bk${st.bk?' on':''}">${Object.entries(c).filter(([k,v])=>k!=='total'&&v).map(([k,v])=>`<div>${k}<b>${inr(v)}</b></div>`).join('')}<div>Total<b>${inr(c.total)}</b></div></div></div>
   ${st.money&&diff<0?`<div class="over"><b>I couldn't fit everything under ${inr(st.budget)}.</b><p>Here are ways to close the ${inr(-diff)} gap. Pick one; nothing else changes.</p><div class="lev">${levers}</div></div>`:''}
-  <div class="wbar"><div class="track"><div class="night" style="left:16%;width:24%"></div>${segs}</div><div class="lbls"><span>Sat 3 pm</span><span>Sun</span><span>Mon 4:30 am</span></div></div>
+  <div class="wbar"><div class="track">${Array.from({length:10},(_,i)=>i*24+21).filter(h=>h<T.W1&&h+9>T.W0).map(h=>{const a=Math.max(h,T.W0),b=Math.min(h+9,T.W1);return`<div class="night" style="left:${(a-T.W0)/HRS()*100}%;width:${(b-a)/HRS()*100}%"></div>`;}).join('')}${segs}</div><div class="lbls"><span>${wl(T.W0).replace(':00','')}</span><span>${dn((T.W0+T.W1)/2)}</span><span>${wl(T.W1).replace(':00','')}</span></div></div>
   <div class="legend"><span><i style="background:var(--blue)"></i>Travel</span><span><i style="background:var(--navy)"></i>Stay</span><span><i style="background:#7fb8ff"></i>Things to do</span></div>
   <div class="tl">${tl}</div></div>
-  <div class="dock"><div class="qk"><button class="chip" data-q="cheap">Make it cheaper</button><button class="chip" data-q="stay">Change the stay</button>${st.raft?'<button class="chip" data-q="raft">Skip rafting</button>':''}</div>
+  <div class="dock"><div class="qk"><button class="chip" data-q="cheap">Make it cheaper</button><button class="chip" data-q="stay">Change the stay</button>${hasAct()?`<button class="chip" data-q="raft">Skip ${T.cur?'rafting':'the guide'}</button>`:''}</div>
   <div class="row"><button class="btn" id="rev">Review and book · ${inr(c.total*N())}</button></div></div>`);
   $('#bk').onclick=chat;$('#tv').onclick=()=>editTrav(keep);
   $('#more').onclick=()=>{st.bk=!st.bk;keep();};
   $('#seg').onclick=e=>{const k=e.target.dataset.k;if(k&&k!==st.depth){st.depth=k;st.openId=-1;keep();toast(k==='bare'?'Showing only travel and stay. Plan the rest when you get there.':k==='full'?'Added meals so every hour is covered.':'Back to a light plan.');}};
   scr.querySelectorAll('.bc').forEach(b=>b.onclick=e=>{
-    const sw=e.target.dataset.swap;if(sw)return sheet(sw);
+    if(e.target.closest('a'))return;const sw=e.target.dataset.swap;if(sw)return sheet(sw);
     if(e.target.dataset.v)return toast('In the live app this opens the operator\'s own page to check.');
-    if(e.target.dataset.rm){st.raft=false;st.openId=-1;keep();return toast('Rafting removed. Everything else stayed as it was.');}
+    if(e.target.dataset.rm){st.raft=false;st.openId=-1;keep();return toast(cap1(T.act)+' removed. Everything else stayed as it was.');}
     const i=+b.dataset.b;st.openId=st.openId===i?-1:i;keep();});
-  scr.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=b.dataset.q;if(q==='stay')sheet('stay');else if(q==='raft'){st.raft=false;keep();toast('Rafting removed. Everything else stayed as it was.');}else cheaper();});
+  scr.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const q=b.dataset.q;if(q==='stay')sheet('stay');else if(q==='raft'){st.raft=false;keep();toast(cap1(T.act)+' removed. Everything else stayed as it was.');}else cheaper();});
   scr.querySelectorAll('.lev button').forEach(b=>b.onclick=()=>applyLev(b.dataset.l));
   $('#rev').onclick=review;
 }
 function keep(){const y=$('#ps')?.scrollTop||0;plan();const p=$('#ps');if(p){p.style.scrollBehavior='auto';p.scrollTop=y;p.style.scrollBehavior='';}}
 function lev(){
   const L=[];
-  if(sp(st.stay)>sp(1))L.push(['dorm',`Dorm bed${N()>1?'s':''} at Mantra Backpackers`,sp(st.stay)-sp(1)]);
-  if(st.bus===0)L.push(['seat','Non-AC seater both ways',500]);
-  if(st.raft&&st.depth!=='bare')L.push(['raft','Skip rafting',700]);
+  if(sp(st.stay)>sp(1))L.push(['dorm',`Dorm bed${N()>1?'s':''} ${T.cur?'at Mantra Backpackers':'instead'}`,sp(st.stay)-sp(1)]);
+  if(st.bus===0)L.push(['seat',buses[1].name+' both ways',2*(buses[0].price-buses[1].price)]);
+  if(hasAct()&&actSave()>0)L.push(['raft','Skip '+T.act,actSave()]);
   return L.map(([k,t,s])=>`<button data-l="${k}"><span>${t}</span><b>Save ${inr(s)}</b></button>`).join('')||'<p class="small">Nothing left to cut without breaking your window.</p>';
 }
 function applyLev(k){
@@ -601,15 +807,15 @@ function cheaper(){
 function sheet(kind){
   if(kind==='stay'){
     const ids=[0,1,2].filter(i=>i!==st.stay&&!(st.stay===4&&i===1)&&!(i===2&&rooms()>1)).slice(0,2);const cur=stays[st.stay];
-    openSheet(`<h3>Other stays near Laxman Jhula</h3><p class="small">All accept check-in after midnight. Your buses and plans stay the same.</p>
+    openSheet(`<h3>Other stays near ${T.near}</h3><p class="small">${T.cur?'All accept check-in after midnight. ':'Kinds of stay with estimated prices. '}Your ${PLU()} and plans stay the same.</p>
     <div class="opt cur"><div class="r"><b>${cur.name}</b><span class="d">Current</span></div><div class="small">${beds(st.stay)} · ${cur.dist} · ${inr(sp(st.stay))}${N()>1?' each':''}</div></div>
     ${ids.map(i=>{const s=stays[i],d=sp(i)-sp(st.stay);return`<button class="opt" data-s="${i}"><div class="r"><b>${s.name}</b><span class="d ${d>0?'up':'dn'}">${Math.round(d)?(d>0?'+':'−')+inr(Math.abs(d))+(N()>1?' each':''):'Same price'}</span></div><div class="small">${beds(i)} · ${s.dist}</div><div style="font-size:14px;margin-top:6px">${s.why}</div></button>`;}).join('')}`);
     document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.stay=+b.dataset.s;closeSheet();keep();toast('Stay swapped. Only the price changed.');});
   }else{
-    openSheet(`<h3>Other buses</h3><p class="small">Both get you back before 4:30 am on Monday.</p>
-    ${buses.map((b,i)=>`<button class="opt${i===st.bus?' cur':''}" data-bu="${i}"><div class="r"><b>${b.name}</b><span class="d">${i===st.bus?'Current':inr(b.price)+' each way'}</span></div><div class="small">Sat 5:30 pm out · Sun 10:30 pm back${N()>SEATS?(i?` · all ${N()} together`:` · split ${SEATS} + ${N()-SEATS}`):''}</div></button>`).join('')}
-    <button class="opt" data-bu="x"><div class="r"><b>Volvo AC semi-sleeper</b><span class="d up">+₹300</span></div><div class="small">Sat 6:15 pm out · arrives Mon 4:40 am, 10 min after your deadline</div></button>`);
-    document.querySelectorAll('[data-bu]').forEach(b=>b.onclick=()=>{if(b.dataset.bu==='x')return toast('That one gets you back after 4:30 am, so I left it out of your plan.');if(b.dataset.bu==='0'&&N()>SEATS&&!canSplit())return toast('That needs 2 buses, and each bus needs an adult.');st.bus=+b.dataset.bu;closeSheet();keep();toast('Bus changed on both legs.');});
+    openSheet(`<h3>Other ${PLU()}</h3><p class="small">Both get you back before ${ends()}.</p>
+    ${buses.map((b,i)=>`<button class="opt${i===st.bus?' cur':''}" data-bu="${i}"><div class="r"><b>${b.name}</b><span class="d">${i===st.bus?'Current':inr(b.price)+' each way'}</span></div><div class="small">${dn(T.o.dep)} ${tm(T.o.dep)} out · ${dn(T.b.dep)} ${tm(T.b.dep)} back${N()>SEATS?(i?` · all ${N()} together`:` · split ${SEATS} + ${N()-SEATS}`):''}</div></button>`).join('')}
+    <button class="opt" data-bu="x"><div class="r"><b>${T.cur?'Volvo AC semi-sleeper':'A later '+V()}</b>${T.cur?'<span class="d up">+₹300</span>':''}</div><div class="small">Gets you home ${dn(T.W1+1/6)} ${tm(T.W1+1/6)}, 10 min after your deadline</div></button>`);
+    document.querySelectorAll('[data-bu]').forEach(b=>b.onclick=()=>{if(b.dataset.bu==='x')return toast(`That one gets you back after ${tm(T.W1)}, so I left it out of your plan.`);if(b.dataset.bu==='0'&&N()>SEATS&&!canSplit())return toast(`That needs 2 ${PLU()}, and each ${V()} needs an adult.`);st.bus=+b.dataset.bu;closeSheet();keep();toast(cap1(V())+' changed on both legs.');});
   }
 }
 function openSheet(html){
@@ -621,24 +827,24 @@ function closeSheet(){const s=$('#shade');if(!s)return;s.classList.remove('on');
 /* REVIEW + BOOK */
 function bookables(){const B=blocks();return B.filter(x=>x.fr).map(x=>({ti:x.ti,su:x.su,pr:Math.round(x.pr*N()),ic:x.ic}));}
 const offers=[
-{code:'SOLO250',t:'₹250 off bus and stay for one traveller',only:'one traveller',ok:()=>N()===1,v:()=>N()===1?250:0},
-{code:'DUO500',t:'₹500 off bus and stay for a pair',only:'two travellers',ok:()=>N()===2,v:()=>N()===2?500:0},
+{code:'SOLO250',t:'₹250 off travel and stay for one traveller',only:'one traveller',ok:()=>N()===1,v:()=>N()===1?250:0},
+{code:'DUO500',t:'₹500 off travel and stay for a pair',only:'two travellers',ok:()=>N()===2,v:()=>N()===2?500:0},
 {code:'GROUP300',t:'₹300 off per person for groups of 3 or more',only:'groups of 3 or more',ok:()=>N()>2,v:()=>N()>2?300*N():0},
-{code:'WEEKEND200',t:'₹200 off when bus and stay are booked together',v:()=>200},
+{code:'WEEKEND200',t:'₹200 off when travel and stay are booked together',v:()=>200},
 {code:'CARD10',t:'10% off your stay on a credit card, up to ₹150',v:()=>Math.min(150,Math.round(sg(st.stay)*.1))},
-{code:'RAFT100',t:'₹100 off your first activity booking',v:()=>st.raft&&st.depth!=='bare'?100:0}
+{code:'FIRST100',t:'₹100 off your first activity booking',v:()=>hasAct()?100:0}
 ];
 const party=()=>offers.find(o=>o.ok&&o.ok());
 const best=()=>offers.reduce((b,o,i)=>o.v()>offers[b].v()?i:b,0);
 const nowSum=()=>bookables().reduce((a,x)=>a+x.pr,0);
 const later=()=>Math.round(costs().total*N())-nowSum();
 const laterTxt=()=>{const l=later();return `${inr(l)}–${inr(l+Math.max(50,Math.round(l/500)*50))}`;};
-const laterWhat=()=>st.depth==='bare'?'Autos to and from the bus stand':'Autos, entry fees and food';
+const laterWhat=()=>st.depth==='bare'?`${T.cab}s to and from the ${HUB()}`:`${T.cab}s, entry fees and food`;
 const disc=()=>st.coupon>=0&&offers[st.coupon]?offers[st.coupon].v():0;
 function review(){
   run++;const c={total:Math.round(costs().total*N())},L=bookables();
   if(st.coupon===undefined)st.coupon=best();
-  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to plan">${I.back}</button><div class="t">Review<span class="s">Rishikesh · Sat to Mon · ${pax()}</span></div></div>
+  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to plan">${I.back}</button><div class="t">Review<span class="s">${T.n} · ${SPAN()} · ${pax()}</span></div></div>
   <div class="scr fade" id="rv"><div class="pad"><h2>${L.length} bookings, one tap</h2><p class="small">Pay once. I book each piece and tell you as each one confirms.</p>
   <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><b>Travellers</b><button class="lnk" id="te">Edit</button></div>
   ${st.trav.map((t,i)=>`<div class="li"><div>${esc(t.n)}${i?'':'<span>Tickets and updates come to this phone</span>'}</div><b>${t.a} · ${t.g}</b></div>`).join('')}
@@ -647,13 +853,13 @@ function review(){
   <div class="li"><div>${laterWhat()}<span>Approx. · you pay this on the trip, not now</span></div><b>${laterTxt()}</b></div>
   <div class="offs"><h4>Offers</h4><p class="small" style="margin:0">I checked every offer for this trip and applied the one that saves you most. One code per booking.</p><div id="ol"></div>
   <form class="code" id="cf"><input id="cin" placeholder="Have a code?" aria-label="Coupon code" autocomplete="off"><button>Apply</button></form><div class="cmsg" id="cm"></div></div>
-  <div class="note" style="display:grid;grid-template-columns:22px 1fr;gap:10px"><span style="color:var(--blue)">${I.wheel}</span><span>You stay at the wheel: nothing books until you tap Pay. Free cancellation on buses and stay until Fri 6 pm. If anything fails while booking, I swap only that piece and keep the rest.</span></div>
+  <div class="note" style="display:grid;grid-template-columns:22px 1fr;gap:10px"><span style="color:var(--blue)">${I.wheel}</span><span>You stay at the wheel: nothing books until you tap Pay. Free cancellation until 24 hours before you leave. If anything fails while booking, I swap only that piece and keep the rest.</span></div>
   <div id="sum"></div>
   <button class="btn" id="pay"></button><p class="small" style="text-align:center">Payment is skipped in this prototype</p></div></div>`);
   const draw=()=>{
     const b=best(),d=disc(),t=c.total-d;
     $('#ol').innerHTML=offers.map((o,i)=>{const v=o.v();return o.ok&&!o.ok()?'':`<button type="button" class="off${i===st.coupon?' on':''}${v?'':' no'}" data-o="${i}"><span class="rd"></span><span><code>${o.code}</code>${i===b?'<span class="best">Best for this trip</span>':''}<span class="small" style="display:block">${v?o.t:'Not valid: no activity in this plan'}</span></span><span class="sv">${v?'−'+inr(v):''}</span></button>`;}).join('');
-    $('#sum').innerHTML=`<div class="li"><div>All-in price${N()>1?` for ${N()}`:''}<span>${N()>1?inr(c.total/N())+' each. ':''}Counts trip spending from ${inr(later())}</span></div><b>${inr(c.total)}</b></div>${d?`<div class="li save"><div>${offers[st.coupon].code}</div><b>−${inr(d)}</b></div><div class="li"><div>All-in after offer</div><b>${inr(t)}</b></div>`:''}<div class="li"><div><b>Pay now</b><span>${st.raft&&st.depth!=='bare'?'Buses, stay and rafting':'Buses and stay'}${d?`, after ${inr(d)} off`:''}</span></div><b style="font-size:22px">${inr(nowSum()-d)}</b></div><div class="li" style="border:0"><div><b>Keep for the trip</b><span>Approx. ${N()>1?`For ${N()===2?'both':'all '+N()} of you. `:''}Auto fares${st.depth==='bare'?'':' and food'} can vary a little</span></div><b>${laterTxt()}</b></div>`;
+    $('#sum').innerHTML=`<div class="li"><div>All-in price${N()>1?` for ${N()}`:''}<span>${N()>1?inr(c.total/N())+' each. ':''}Counts trip spending from ${inr(later())}</span></div><b>${inr(c.total)}</b></div>${d?`<div class="li save"><div>${offers[st.coupon].code}</div><b>−${inr(d)}</b></div><div class="li"><div>All-in after offer</div><b>${inr(t)}</b></div>`:''}<div class="li"><div><b>Pay now</b><span>${cap1(PLU())}${hasAct()?', stay and '+T.act:' and stay'}${d?`, after ${inr(d)} off`:''}</span></div><b style="font-size:22px">${inr(nowSum()-d)}</b></div><div class="li" style="border:0"><div><b>Keep for the trip</b><span>Approx. ${N()>1?`For ${N()===2?'both':'all '+N()} of you. `:''}${T.cab} fares${st.depth==='bare'?'':' and food'} can vary a little</span></div><b>${laterTxt()}</b></div>`;
     $('#pay').textContent=`Pay ${inr(nowSum()-d)} now and book`;
     $('#ol').querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>{const i=+x.dataset.o;if(!offers[i].v())return toast('That offer needs an activity in the plan.');st.coupon=st.coupon===i?-1:i;$('#cm').textContent='';draw();if(st.coupon===i&&i!==b)toast(`This saves ${inr(offers[b].v()-offers[i].v())} less than ${offers[b].code}, but it's your call.`);});
   };
@@ -675,10 +881,10 @@ async function book(){
     if(i===si&&st.stay<3){
       const cur=stays[st.stay],fb=st.stay===1?4:3,alt=stays[fb],d=sg(fb)-sg(st.stay);
       set(i,'err',st.stay===1?'Its last dorm bed went a moment ago':'Sold its last room a moment ago');
-      $('#res').innerHTML=`<div class="rescue"><div class="who"><span class="dot">${I.pp}</span>Trip Agent</div><p style="margin:0 0 6px">${cur.name} sold out while we were booking. Your bus is already confirmed, and nothing else has changed.</p>
+      $('#res').innerHTML=`<div class="rescue"><div class="who"><span class="dot">${I.pp}</span>Trip Agent</div><p style="margin:0 0 6px">${cur.name} sold out while we were booking. Your ${V()} is already confirmed, and nothing else has changed.</p>
       <p style="margin:0 0 14px"><b>${alt.name}</b> is ${alt.dist}, rated well, and confirms late check-in. It's ${d>=0?inr(d)+' more':inr(-d)+' less'}.</p>
       <div style="display:grid;gap:8px"><button class="btn" id="fix">Swap and continue · ${d>=0?'+':'−'}${inr(Math.abs(d))}</button><button class="btn ghost" id="oth">See other stays</button></div></div>`;
-      await new Promise(res=>{$('#fix').onclick=res;$('#oth').onclick=()=>toast('In the full flow this opens the stay options, with your bus kept.');});
+      await new Promise(res=>{$('#fix').onclick=res;$('#oth').onclick=()=>toast('In the full flow this opens the stay options, with your '+V()+' kept.');});
       if(r!==run)return;st.stay=fb;$('#res').innerHTML='';
       const e=$('#b'+i);e.querySelector('div').firstChild.textContent=alt.name;set(i,'run','Booking…');await sleep(1000);if(r!==run)return;
     }
@@ -688,12 +894,12 @@ async function book(){
 }
 function done(){
   run++;hap('done');
-  go(`<div class="scr fade"><div class="pad"><div class="fin" style="position:relative;overflow:hidden"><svg viewBox="0 0 120 80" width="120" height="80" fill="none" style="position:absolute;right:8px;top:8px;color:#9cc8ff"><path d="M52 66C66 64 66 38 86 36" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 5" stroke-width="1.5"/><g transform="translate(88 14) rotate(14)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M0 12 26 0 17 26 12 15z"/><path d="M12 15 26 0"/></g></svg><span class="small" style="color:#9cc8ff">All booked</span><h2>You're going to Rishikesh</h2><p>${inr(nowSum()-disc())} paid${disc()?`, ${inr(disc())} saved with ${offers[st.coupon].code}`:''}. Keep about ${laterTxt()} for the trip. ${N()>1?names()+' are':'You&#39;re'} back in Delhi Mon 4:05 am${split()?', and the second bus at 4:20 am, 10':', 25'} minutes before you need to be.</p>
-  <div class="cd"><div><b>2</b><span>days</span></div><div><b>16</b><span>hours</span></div><div><b>22</b><span>min to the bus</span></div></div></div>
-  <div class="note">I'll keep an eye on your bus and the weather. If something changes before Saturday, I'll suggest a fix and wait for your OK.</div>
+  go(`<div class="scr fade"><div class="pad"><div class="fin" style="position:relative;overflow:hidden"><svg viewBox="0 0 120 80" width="120" height="80" fill="none" style="position:absolute;right:8px;top:8px;color:#9cc8ff"><path d="M52 66C66 64 66 38 86 36" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 5" stroke-width="1.5"/><g transform="translate(88 14) rotate(14)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M0 12 26 0 17 26 12 15z"/><path d="M12 15 26 0"/></g></svg><span class="small" style="color:#9cc8ff">All booked</span><h2>You're going to ${T.n}</h2><p>${inr(nowSum()-disc())} paid${disc()?`, ${inr(disc())} saved with ${offers[st.coupon].code}`:''}. Keep about ${laterTxt()} for the trip. ${N()>1?names()+' are':'You&#39;re'} back in ${T.from} ${dn(T.b.arr)} ${tm(T.b.arr)}${split()?`, and the second ${V()} at ${tm(T.b.arr+.25)}, ${about(spare(.25)/60)}`:', '+about(spare()/60)} before you need to be.</p>
+  <div class="cd">${(m=>`<div><b>${Math.floor(m/1440)}</b><span>days</span></div><div><b>${Math.floor(m%1440/60)}</b><span>hours</span></div><div><b>${m%60}</b><span>min to the ${V()}</span></div>`)(Math.max(0,Math.round((dateOf(T.o.dep)-Date.now())/6e4)))}</div></div>
+  <div class="note">I'll keep an eye on your ${V()} and the weather. If something changes before ${FULL[dn(T.o.dep)]}, I'll suggest a fix and wait for your OK.</div>
   ${blocks().map(x=>`<div class="li"><div>${x.ti}<span>${x.d} ${x.t}</span></div><b>${x.pr?inr(x.pr*N()):''}</b></div>`).join('')}
   <div style="display:grid;gap:8px;margin-top:18px"><button class="btn" id="sh">Share plan with a friend</button><button class="btn ghost" id="again">Plan another trip</button></div></div></div>`);
-  $('#sh').onclick=async()=>{const t='Rishikesh this weekend\n'+blocks().map(x=>`${x.d} ${x.t}: ${x.ti}`).join('\n')+`\nTravellers: ${st.trav.map(t=>t.n).join(', ')}\nAll-in ${inr(costs().total)} per person`;try{await navigator.clipboard.writeText(t);toast('Plan copied. Paste it in your chat.');}catch(e){toast('Copy is blocked here, but in the app this opens share.');}};
+  $('#sh').onclick=async()=>{const t=T.n+', '+SPAN()+'\n'+blocks().map(x=>`${x.d} ${x.t}: ${x.ti}`).join('\n')+`\nTravellers: ${st.trav.map(t=>t.n).join(', ')}\nAll-in ${inr(costs().total)} per person`;try{await navigator.clipboard.writeText(t);toast('Plan copied. Paste it in your chat.');}catch(e){toast('Copy is blocked here, but in the app this opens share.');}};
   $('#again').onclick=home;
 }
 
