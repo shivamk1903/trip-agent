@@ -63,6 +63,17 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--blue);outline-o
 .device button:active,.bc:active{transform:scale(.97)}
 .device.nudge{animation:nudge .32s}
 @keyframes nudge{20%{transform:translateX(-5px)}45%{transform:translateX(5px)}70%{transform:translateX(-3px)}}
+.cnt{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.cnt div{display:flex;align-items:center;gap:14px}
+.cnt button{width:40px;height:40px;border-radius:50%;background:var(--blue2);color:var(--blue);font-size:22px;font-weight:700;line-height:1}
+.cnt button:disabled{opacity:.35}
+.tr{display:grid;grid-template-columns:1fr 58px 96px;gap:8px;margin-bottom:8px}
+.tr input,.tr select{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;padding:0 10px}
+.tr .bad{border-color:var(--bad)}
+.trl{font-size:12px;color:var(--mut);margin:0}
+.terr{color:var(--bad);font-size:13px;min-height:20px;margin:0 0 6px}
+.lnk{color:var(--blue);font-weight:700;font-size:13px;padding:6px 0}
+.deal{background:var(--okbg);color:var(--ok);border-radius:12px;padding:10px 12px;font-size:13px;font-weight:700;margin-top:12px}
 #hx{position:fixed;left:-99px;top:0;opacity:0;pointer-events:none}
 #screen{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
 .scr{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scroll-behavior:smooth}
@@ -315,28 +326,38 @@ train:'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="curre
 
 const stays=[
 {name:'Riverbend Stay, Tapovan',kind:'Private room, 1 night',price:1300,dist:'600 m from Laxman Jhula',why:'Closest private room to Laxman Jhula under ₹1,500, rated 4.5 by 900+ guests. It allows check-in after midnight, which your 11:45 pm arrival needs.',fresh:'Checked 1 min ago · 2 rooms left'},
-{name:'Mantra Backpackers',kind:'Dorm bed, 1 night',price:650,dist:'1.1 km from Laxman Jhula',why:'Cheapest well-rated bed near the Jhula. Shared bathroom, lockers and a 24-hour desk.',fresh:'Checked 3 min ago · 9 beds left'},
+{name:'Mantra Backpackers',kind:'Dorm bed, 1 night',price:650,dist:'1.1 km from Laxman Jhula',why:'Well-rated beds near the Jhula. Shared bathroom, lockers and a 24-hour desk.',fresh:'Checked 3 min ago · 9 beds left'},
 {name:'Kaya River Cottage',kind:'River-view room, 1 night',price:2100,dist:'200 m from Laxman Jhula',why:'Wake up to the river. Quietest of the three, rated 4.7.',fresh:'Checked 2 min ago · 1 room left'},
 {name:'Ganga Kinare Rooms',kind:'Private room, 1 night',price:1400,dist:'350 m from Laxman Jhula',why:'Same area and room type as Riverbend, rated 4.4. Late check-in confirmed by the property.',fresh:'Confirmed just now'},
 {name:'Shiv Shakti Hostel',kind:'Dorm bed, 1 night',price:700,dist:'900 m from Laxman Jhula',why:'Closest dorm still open, rated 4.3, with lockers and late check-in.',fresh:'Confirmed just now'}
 ];
 const buses=[{name:'AC sleeper',price:849},{name:'Non-AC seater',price:599}];
 const FOOD=700;
+const ROSTER=[{n:'Shivam',a:23,g:'Male'},{n:'Yash',a:24,g:'Male'},{n:'',a:'',g:''},{n:'',a:'',g:''}];
+const N=()=>st.trav.length;
+const rooms=()=>Math.ceil(N()/2);
+const isDorm=i=>i===1||i===4;
+const sg=i=>stays[i].price*(isDorm(i)?N():rooms()); /* whole group */
+const sp=i=>sg(i)/N(); /* per person */
+const ride=()=>150*Math.ceil(N()/3)/N();
+const pax=()=>N()+(N()>1?' travellers':' traveller');
+const names=()=>{const a=st.trav.map(t=>esc(t.n));return a.length>1?a.slice(0,-1).join(', ')+' and '+a[a.length-1]:a[0];};
+const beds=i=>N()===1?stays[i].kind:stays[i].kind.replace(/^[^,]+/,m=>isDorm(i)?N()+' dorm beds':rooms()>1?rooms()+' rooms':m+' for '+N());
 let st;
-function reset(){st={path:'anchored',money:false,budget:5000,depth:'light',stay:0,bus:0,raft:true,openId:-1,bk:false};}
+function reset(){st={trav:ROSTER.slice(0,1).map(t=>({...t})),path:'anchored',money:false,budget:5000,depth:'light',stay:0,bus:0,raft:true,openId:-1,bk:false};}
 
 function blocks(){
   const s=stays[st.stay],b=buses[st.bus];
   const L=[
   {d:'Sat',t:'5:30 pm',ic:'bus',ti:'Bus to Rishikesh',su:`${b.name} · Kashmere Gate to Rishikesh ISBT · arrives 11:45 pm`,pr:b.price,core:1,cat:'travel',swap:'bus',why:'Leaves 2.5 hours after your window opens, so you are not rushing from work. Best on-time record of the evening buses.',fr:'Checked 2 min ago · 6 seats left',h:[2.5,8.75]},
-  {d:'Sat',t:'11:50 pm',ic:'auto',ti:'Auto to Tapovan',su:'Bus stand to your stay · 20 min',pr:150,core:1,cat:'last',tag:'Often left out',why:'The bus stand is 7 km from Laxman Jhula. Most apps leave this ride out, so it is in your total.'},
-  {d:'Sat',t:'12:15 am',ic:'stay',ti:s.name,su:`${s.kind} · ${s.dist}`,pr:s.price,core:1,cat:'stay',swap:'stay',why:s.why,fr:s.fr||s.fresh,h:[9.25,17.5]},
+  {d:'Sat',t:'11:50 pm',ic:'auto',ti:'Auto to Tapovan',su:'Bus stand to your stay · 20 min'+(N()>1?' · fare shared':''),pr:ride(),core:1,cat:'last',tag:'Often left out',why:'The bus stand is 7 km from Laxman Jhula. Most apps leave this ride out, so it is in your total.'},
+  {d:'Sat',t:'12:15 am',ic:'stay',ti:s.name,su:`${beds(st.stay)} · ${s.dist}`,pr:sp(st.stay),core:1,cat:'stay',swap:'stay',why:s.why,fr:s.fr||s.fresh,h:[9.25,17.5]},
   {d:'Sun',t:'7:30 am',ic:'food',ti:'Breakfast by the river',su:'Café at Tapovan · in your food estimate',pr:0,full:1,why:'A short walk from your stay, open from 7 am.'},
   {d:'Sun',t:'8:30 am',ic:'raft',ti:'River rafting, Shivpuri',su:'16 km stretch · pickup from your stay',pr:700,cat:'act',raft:1,why:'You asked for rafting. Morning slots have calmer water, and pickup at 8:30 gets you back by 1 pm.',fr:'Checked 4 min ago · 9 seats left',h:[17.5,22]},
   {d:'Sun',t:'1:30 pm',ic:'walk',ti:'Laxman Jhula and Beatles Ashram',su:'Lunch on the way · 2 km walk',pr:150,cat:'entry',tag:'Entry fee included',why:'Your second ask. The ashram entry is ₹150 and already in your total, so nothing surprises you at the gate.',h:[22.5,26]},
   {d:'Sun',t:'6:00 pm',ic:'aarti',ti:'Ganga aarti, Triveni Ghat',su:'Reach by 5:40 pm for a spot near the steps',pr:0,cat:'act',why:'Your third ask. Free. Triveni Ghat is calmer than Parmarth on Sundays.',h:[27,28.2]},
   {d:'Sun',t:'8:00 pm',ic:'food',ti:'Dinner at Tapovan',su:'In your food estimate',pr:0,full:1,why:'Close to the auto stand, so the walk back is short.'},
-  {d:'Sun',t:'9:40 pm',ic:'auto',ti:'Auto to the bus stand',su:'Tapovan to ISBT · 25 min',pr:150,core:1,cat:'last',why:'Leaves a 25 minute buffer before your bus.'},
+  {d:'Sun',t:'9:40 pm',ic:'auto',ti:'Auto to the bus stand',su:'Tapovan to ISBT · 25 min'+(N()>1?' · fare shared':''),pr:ride(),core:1,cat:'last',why:'Leaves a 25 minute buffer before your bus.'},
   {d:'Sun',t:'10:30 pm',ic:'bus',ti:'Bus back to Delhi',su:`${b.name} · arrives Mon 4:05 am`,pr:b.price,core:1,cat:'travel',swap:'bus',why:'Gets you in 25 minutes before your 4:30 am deadline. The next bus arrives at 5:20 am, which is too late.',fr:'Checked 2 min ago · 4 seats left',h:[31.5,37.1]}
   ];
   return L.filter(x=>(st.depth==='bare'?x.core:true)&&(st.depth==='full'||!x.full)&&(st.raft||!x.raft));
@@ -383,7 +404,7 @@ function chat(){
   go(`<div class="top"><button class="ib" id="bk" aria-label="Back">${I.back}</button><div class="t">Trip Agent<span class="s">Plans inside your free hours</span></div></div>
   <div class="log" id="log"></div><div class="act" id="act"></div>
   <form class="inp" id="f"><input id="msg" placeholder="Where to, and what do you want to do?" aria-label="Message"><button aria-label="Send">${I.send}</button></form>`);
-  log=$('#log');act=$('#act');$('#bk').onclick=home;
+  log=$('#log');act=$('#act');const lg=log;new ResizeObserver(()=>{lg.scrollTop=lg.scrollHeight;}).observe(lg);$('#bk').onclick=home;
   $('#f').onsubmit=e=>{e.preventDefault();const v=$('#msg').value.trim();if(!v||act.dataset.free!=='1')return;$('#msg').value='';act.dataset.free='0';act.innerHTML='';user(v);flow(0,true).catch(()=>{});};
   start().catch(()=>{});
 }
@@ -394,6 +415,41 @@ async function start(){
   act.dataset.free='0';
   user(i===0?'Rishikesh this weekend. Rafting, Laxman Jhula and the Ganga aarti':'I only know when I\'m free');
   flow(i).catch(()=>{});
+}
+/* TRAVELLERS */
+function travForm(root,cta,done){
+  let n=N();const d=ROSTER.map((t,i)=>({...(st.trav[i]||t)}));
+  const draw=()=>{
+    root.innerHTML=`<div class="cnt"><b>Travellers</b><div><button type="button" data-c="-1" aria-label="One less"${n<2?' disabled':''}>−</button><b>${n}</b><button type="button" data-c="1" aria-label="One more"${n>3?' disabled':''}>+</button></div></div>
+    <div class="tr" style="margin-bottom:4px"><p class="trl">Name</p><p class="trl">Age</p><p class="trl">Gender</p></div>
+    ${d.slice(0,n).map((t,i)=>`<div class="tr"><input data-i="${i}" data-k="n" maxlength="24" value="${esc(t.n)}" placeholder="Traveller ${i+1}" aria-label="Name of traveller ${i+1}"><input data-i="${i}" data-k="a" inputmode="numeric" maxlength="2" value="${esc(t.a)}" placeholder="Age" aria-label="Age of traveller ${i+1}"><select data-i="${i}" data-k="g" aria-label="Gender of traveller ${i+1}">${['','Male','Female','Other'].map(g=>`<option value="${g}"${g===t.g?' selected':''}>${g||'Select'}</option>`).join('')}</select></div>`).join('')}
+    <p class="terr" role="alert"></p><button type="button" class="btn" data-ok="1">${cta}</button>`;
+    root.querySelectorAll('[data-k]').forEach(e=>e.oninput=()=>{d[e.dataset.i][e.dataset.k]=e.value;e.classList.remove('bad');});
+    root.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>{n+=+b.dataset.c;draw();});
+    root.querySelector('[data-ok]').onclick=()=>{
+      const L=d.slice(0,n).map(t=>({n:t.n.trim(),a:+t.a,g:t.g}));let bad=0;
+      root.querySelectorAll('[data-k]').forEach(e=>{const t=L[e.dataset.i],k=e.dataset.k,x=k==='a'?!(Number.isInteger(t.a)&&t.a>0):!t[k];e.classList.toggle('bad',x);bad+=x;});
+      const er=root.querySelector('.terr');
+      if(bad){er.textContent='Fill in the name, age and gender for everyone.';return;}
+      if(!L.some(t=>t.a>=18)){er.textContent='At least one traveller has to be 18 or older.';return;}
+      st.trav=L;st.coupon=undefined;if(st.stay===2&&rooms()>1)st.stay=0;done();
+    };
+  };draw();
+}
+function editTrav(after){
+  openSheet('<h3>Who is travelling?</h3><p class="small">Prices update for everyone.</p><div id="tf" style="margin-top:14px"></div>');
+  travForm($('#tf'),'Update travellers',()=>{closeSheet();after();toast('Updated for '+pax()+'.');});
+}
+async function askTrav(){
+  await agent('How many of you are travelling?',700);
+  const k=await chips([{t:'Just me'},{t:'2 of us',p:1},{t:'3 of us'},{t:'4 of us'}]);
+  user(['Just me','2 of us','3 of us','4 of us'][k]);
+  st.trav=ROSTER.slice(0,k+1).map(t=>({...t}));
+  await agent(k?'Who\'s coming? The bus and the stay need a name, age and gender for each person.':'Check your details. The bus and the stay need your name, age and gender.',700);
+  await panel('<div class="card" id="tf"></div>',done=>travForm($('#tf'),'Save details',done));
+  user(st.trav.map(t=>t.n+', '+t.a+', '+t.g).join(' · '));
+  const o=party(),n=N();
+  await agent(`<b>${o.code}</b> fits you: ${o.t.toLowerCase()}. I'll compare it with every other offer at checkout.<small>${n===1?'Going solo, a dorm bed can also bring the price down by '+inr(sp(0)-sp(1))+'.':n===3?'Three of you need two rooms. Dorm beds would save '+inr(sp(0)-sp(1))+' each.':'Two to a room and a shared auto also save '+inr(stays[0].price-sp(0)+300-2*ride())+' each compared with going solo.'}</small>`,1000);
 }
 function winPanel(){
   return panel(`<div class="card"><b>Your window</b>
@@ -411,18 +467,20 @@ async function flow(i,typed){
   if(i===1){
     await agent('Sure. When can you leave, and when do you have to be back?');
     user(await winPanel());
+    await askTrav();
     await agent('Here are three places that fit 37½ hours from Delhi. Prices are per person, all-in.',1400);
     const pick=await panel(`<div class="dest">
-      <button data-d="0"><span class="n">Rishikesh</span><span class="p">${inr(4848)}</span><span class="m">6 h by bus · 20 h there · rafting, cafés, Ganga aarti</span></button>
-      <button data-d="1"><span class="n">Jaipur</span><span class="p">${inr(5400)}</span><span class="m">5.5 h by bus · 22 h there · forts, old city food</span></button>
-      <button data-d="2"><span class="n">Kasauli</span><span class="p">${inr(5100)}</span><span class="m">6.5 h by bus · 18 h there · quiet hills, short walks</span></button></div>`,done=>act.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.dataset.d!=='0'){toast('This prototype builds the Rishikesh plan');return;}done();}));
+      <button data-d="0"><span class="n">Rishikesh</span><span class="p">${inr(costs().total)}</span><span class="m">6 h by bus · 20 h there · rafting, cafés, Ganga aarti</span></button>
+      <button data-d="1"><span class="n">Jaipur</span><span class="p">${inr(552+costs().total)}</span><span class="m">5.5 h by bus · 22 h there · forts, old city food</span></button>
+      <button data-d="2"><span class="n">Kasauli</span><span class="p">${inr(252+costs().total)}</span><span class="m">6.5 h by bus · 18 h there · quiet hills, short walks</span></button></div>`,done=>act.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(b.dataset.d!=='0'){toast('This prototype builds the Rishikesh plan');return;}done();}));
     user('Rishikesh. Rafting, Laxman Jhula and the aarti');
     await agent('Good pick. I\'ll build it around those three.');
   }else{
     await agent(`${typed?'Got it. I\'ll plan Rishikesh':'Rishikesh it is'}, built around rafting, Laxman Jhula and the Ganga aarti. When can you leave, and when do you have to be back?`);
     user(await winPanel());
+    await askTrav();
   }
-  await agent('That\'s 37½ hours. Are you working around time or money this trip?');
+  await agent('You have 37½ hours. Are you working around time or money this trip?');
   const m=await chips([{t:'Time. Make the most of every hour',p:1},{t:'Money. Keep it under a budget'}]);
   if(m===1){
     st.money=true;user('Money. Keep it under a budget');
@@ -465,21 +523,22 @@ function plan(first){
     return hd+`<div class="blk" style="animation-delay:${first?i*70:0}ms"><div class="tm">${x.t}</div><div class="bc${st.openId===i?' open':''}" data-b="${i}" role="button" tabindex="0">
     <div class="h"><span class="ic">${I[x.ic]}</span><div><div class="ti">${x.ti}</div><div class="su">${x.su}</div></div><span class="pr">${x.pr?inr(x.pr*(x.ic==='bus'||x.ic==='raft'?1:1)):x.full?'':'Free'}</span></div>
     ${x.tag?`<span class="tag">${x.tag}</span>`:''}${x.fr?`<div class="fr">${x.fr}</div>`:''}
-    <div class="ex"><div class="why">Why this</div><p>${x.why}</p><div class="acts">${x.swap?`<span class="p" data-swap="${x.swap}">See 2 alternatives</span>`:''}${x.fr?'<span data-v="1">Verify on operator page ↗</span>':''}${x.raft?'<span data-rm="1">Remove</span>':''}</div></div></div></div>`;}).join('');
+    <div class="ex"><div class="why">Why this</div><p>${x.why}</p><div class="acts">${x.swap?`<span class="p" data-swap="${x.swap}">${x.swap==='stay'?'See other stays':'See 2 alternatives'}</span>`:''}${x.fr?'<span data-v="1">Verify on operator page ↗</span>':''}${x.raft?'<span data-rm="1">Remove</span>':''}</div></div></div></div>`;}).join('');
   const levers=lev();
-  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to chat">${I.back}</button><div class="t">Rishikesh, this weekend<span class="s">From Delhi · 1 traveller</span></div></div>
+  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to chat">${I.back}</button><div class="t">Rishikesh, this weekend<span class="s">From Delhi · ${pax()} · <button id="tv" style="color:var(--blue);font-weight:700;padding:0">Edit</button></span></div></div>
   <div class="steer">${I.wheel}<span>You steer. Change any piece; the rest stays put.</span></div><div class="seg" id="seg">${[['bare','Just there and back'],['light','Light plan'],['full','Every hour']].map(([k,t])=>`<button data-k="${k}" class="${st.depth===k?'on':''}">${t}</button>`).join('')}</div>
   <div class="scr" id="ps">
-  <div class="price"><div class="row"><div><div class="big" id="tot">${inr(c.total)}</div><div class="lab">per person, all-in${st.money?` · budget ${inr(st.budget)}`:''}</div></div>${stat}</div>
+  <div class="price"><div class="row"><div><div class="big" id="tot">${inr(c.total)}</div><div class="lab">per person, all-in${N()>1?` · ${inr(c.total*N())} for ${N()}`:''}${st.money?` · budget ${inr(st.budget)}`:''}</div></div>${stat}</div>
   <button class="more" id="more">${st.bk?'Hide':'See'} what's inside</button>
+  <div class="deal">${party().code}: ${party().t}</div>
   <div class="bk${st.bk?' on':''}">${Object.entries(c).filter(([k,v])=>k!=='total'&&(v||k==='Entry fees')).map(([k,v])=>`<div>${k}<b>${inr(v)}</b></div>`).join('')}<div>Total<b>${inr(c.total)}</b></div></div></div>
   ${st.money&&diff<0?`<div class="over"><b>I couldn't fit everything under ${inr(st.budget)}.</b><p>Here are ways to close the ${inr(-diff)} gap. Pick one; nothing else changes.</p><div class="lev">${levers}</div></div>`:''}
   <div class="wbar"><div class="track"><div class="night" style="left:16%;width:24%"></div>${segs}</div><div class="lbls"><span>Sat 3 pm</span><span>Sun</span><span>Mon 4:30 am</span></div></div>
   <div class="legend"><span><i style="background:var(--blue)"></i>Travel</span><span><i style="background:var(--navy)"></i>Stay</span><span><i style="background:#7fb8ff"></i>Things to do</span></div>
   <div class="tl">${tl}</div></div>
   <div class="dock"><div class="qk"><button class="chip" data-q="cheap">Make it cheaper</button><button class="chip" data-q="stay">Change the stay</button>${st.raft?'<button class="chip" data-q="raft">Skip rafting</button>':''}</div>
-  <div class="row"><button class="btn" id="rev">Review and book · ${inr(c.total)}</button></div></div>`);
-  $('#bk').onclick=chat;
+  <div class="row"><button class="btn" id="rev">Review and book · ${inr(c.total*N())}</button></div></div>`);
+  $('#bk').onclick=chat;$('#tv').onclick=()=>editTrav(keep);
   $('#more').onclick=()=>{st.bk=!st.bk;keep();};
   $('#seg').onclick=e=>{const k=e.target.dataset.k;if(k&&k!==st.depth){st.depth=k;st.openId=-1;keep();toast(k==='bare'?'Showing only travel and stay. Plan the rest when you get there.':k==='full'?'Added meals so every hour is covered.':'Back to a light plan.');}};
   scr.querySelectorAll('.bc').forEach(b=>b.onclick=e=>{
@@ -494,7 +553,7 @@ function plan(first){
 function keep(){const y=$('#ps')?.scrollTop||0;plan();const p=$('#ps');if(p){p.style.scrollBehavior='auto';p.scrollTop=y;p.style.scrollBehavior='';}}
 function lev(){
   const L=[];
-  if(st.stay!==1)L.push(['dorm',`Dorm bed at Mantra Backpackers`,stays[st.stay].price-650]);
+  if(sp(st.stay)>sp(1))L.push(['dorm',`Dorm bed${N()>1?'s':''} at Mantra Backpackers`,sp(st.stay)-sp(1)]);
   if(st.bus===0)L.push(['seat','Non-AC seater both ways',500]);
   if(st.raft&&st.depth!=='bare')L.push(['raft','Skip rafting',700]);
   return L.map(([k,t,s])=>`<button data-l="${k}"><span>${t}</span><b>Save ${inr(s)}</b></button>`).join('')||'<p class="small">Nothing left to cut without breaking your window.</p>';
@@ -510,10 +569,10 @@ function cheaper(){
 }
 function sheet(kind){
   if(kind==='stay'){
-    const ids=[0,1,2].filter(i=>i!==st.stay&&!(st.stay===4&&i===1)).slice(0,2);const cur=stays[st.stay];
+    const ids=[0,1,2].filter(i=>i!==st.stay&&!(st.stay===4&&i===1)&&!(i===2&&rooms()>1)).slice(0,2);const cur=stays[st.stay];
     openSheet(`<h3>Other stays near Laxman Jhula</h3><p class="small">All accept check-in after midnight. Your buses and plans stay the same.</p>
-    <div class="opt cur"><div class="r"><b>${cur.name}</b><span class="d">Current</span></div><div class="small">${cur.kind} · ${cur.dist} · ${inr(cur.price)}</div></div>
-    ${ids.map(i=>{const s=stays[i],d=s.price-cur.price;return`<button class="opt" data-s="${i}"><div class="r"><b>${s.name}</b><span class="d ${d>0?'up':'dn'}">${d>0?'+':'−'}${inr(Math.abs(d))}</span></div><div class="small">${s.kind} · ${s.dist}</div><div style="font-size:14px;margin-top:6px">${s.why}</div></button>`;}).join('')}`);
+    <div class="opt cur"><div class="r"><b>${cur.name}</b><span class="d">Current</span></div><div class="small">${beds(st.stay)} · ${cur.dist} · ${inr(sp(st.stay))}${N()>1?' each':''}</div></div>
+    ${ids.map(i=>{const s=stays[i],d=sp(i)-sp(st.stay);return`<button class="opt" data-s="${i}"><div class="r"><b>${s.name}</b><span class="d ${d>0?'up':'dn'}">${Math.round(d)?(d>0?'+':'−')+inr(Math.abs(d))+(N()>1?' each':''):'Same price'}</span></div><div class="small">${beds(i)} · ${s.dist}</div><div style="font-size:14px;margin-top:6px">${s.why}</div></button>`;}).join('')}`);
     document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{st.stay=+b.dataset.s;closeSheet();keep();toast('Stay swapped. Only the price changed.');});
   }else{
     openSheet(`<h3>Other buses</h3><p class="small">Both get you back before 4:30 am on Monday.</p>
@@ -529,23 +588,30 @@ function openSheet(html){
 function closeSheet(){const s=$('#shade');if(!s)return;s.classList.remove('on');setTimeout(()=>s.remove(),250);}
 
 /* REVIEW + BOOK */
-function bookables(){const B=blocks();return B.filter(x=>x.fr).map(x=>({ti:x.ti,su:x.su,pr:x.pr,ic:x.ic}));}
+function bookables(){const B=blocks();return B.filter(x=>x.fr).map(x=>({ti:x.ti,su:x.su,pr:Math.round(x.pr*N()),ic:x.ic}));}
 const offers=[
+{code:'SOLO250',t:'₹250 off bus and stay for one traveller',only:'one traveller',ok:()=>N()===1,v:()=>N()===1?250:0},
+{code:'DUO500',t:'₹500 off bus and stay for a pair',only:'two travellers',ok:()=>N()===2,v:()=>N()===2?500:0},
+{code:'GROUP300',t:'₹300 off per person for groups of 3 or 4',only:'groups of 3 or 4',ok:()=>N()>2,v:()=>N()>2?300*N():0},
 {code:'WEEKEND200',t:'₹200 off when bus and stay are booked together',v:()=>200},
-{code:'CARD10',t:'10% off your stay on a credit card, up to ₹150',v:()=>Math.min(150,Math.round(stays[st.stay].price*.1))},
+{code:'CARD10',t:'10% off your stay on a credit card, up to ₹150',v:()=>Math.min(150,Math.round(sg(st.stay)*.1))},
 {code:'RAFT100',t:'₹100 off your first activity booking',v:()=>st.raft&&st.depth!=='bare'?100:0}
 ];
+const party=()=>offers.find(o=>o.ok&&o.ok());
 const best=()=>offers.reduce((b,o,i)=>o.v()>offers[b].v()?i:b,0);
 const nowSum=()=>bookables().reduce((a,x)=>a+x.pr,0);
-const later=()=>costs().total-nowSum();
+const later=()=>Math.round(costs().total*N())-nowSum();
 const laterTxt=()=>{const l=later();return `${inr(l)}–${inr(l+Math.max(50,Math.round(l/500)*50))}`;};
 const laterWhat=()=>st.depth==='bare'?'Autos to and from the bus stand':'Autos, entry fees and food';
 const disc=()=>st.coupon>=0&&offers[st.coupon]?offers[st.coupon].v():0;
 function review(){
-  run++;const c=costs(),L=bookables();
+  run++;const c={total:Math.round(costs().total*N())},L=bookables();
   if(st.coupon===undefined)st.coupon=best();
-  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to plan">${I.back}</button><div class="t">Review<span class="s">Rishikesh · Sat to Mon</span></div></div>
+  go(`<div class="top"><button class="ib" id="bk" aria-label="Back to plan">${I.back}</button><div class="t">Review<span class="s">Rishikesh · Sat to Mon · ${pax()}</span></div></div>
   <div class="scr fade" id="rv"><div class="pad"><h2>${L.length} bookings, one tap</h2><p class="small">Pay once. I book each piece and tell you as each one confirms.</p>
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px"><b>Travellers</b><button class="lnk" id="te">Edit</button></div>
+  ${st.trav.map((t,i)=>`<div class="li"><div>${esc(t.n)}${i?'':'<span>Tickets and updates come to this phone</span>'}</div><b>${t.a} · ${t.g}</b></div>`).join('')}
+  <div style="margin-top:20px"><b>Bookings</b>${N()>1?`<span class="small"> · prices for ${N()}</span>`:''}</div>
   ${L.map(x=>`<div class="li"><div>${x.ti}<span>${x.su}</span></div><b>${inr(x.pr)}</b></div>`).join('')}
   <div class="li"><div>${laterWhat()}<span>Approx. · you pay this on the trip, not now</span></div><b>${laterTxt()}</b></div>
   <div class="offs"><h4>Offers</h4><p class="small" style="margin:0">I checked every offer for this trip and applied the one that saves you most. One code per booking.</p><div id="ol"></div>
@@ -555,8 +621,8 @@ function review(){
   <button class="btn" id="pay"></button><p class="small" style="text-align:center">Payment is skipped in this prototype</p></div></div>`);
   const draw=()=>{
     const b=best(),d=disc(),t=c.total-d;
-    $('#ol').innerHTML=offers.map((o,i)=>{const v=o.v();return`<button type="button" class="off${i===st.coupon?' on':''}${v?'':' no'}" data-o="${i}"><span class="rd"></span><span><code>${o.code}</code>${i===b?'<span class="best">Best for this trip</span>':''}<span class="small" style="display:block">${v?o.t:'Not valid: no activity in this plan'}</span></span><span class="sv">${v?'−'+inr(v):''}</span></button>`;}).join('');
-    $('#sum').innerHTML=`<div class="li"><div>All-in price<span>Counts trip spending from ${inr(later())}</span></div><b>${inr(c.total)}</b></div>${d?`<div class="li save"><div>${offers[st.coupon].code}</div><b>−${inr(d)}</b></div><div class="li"><div>All-in after offer</div><b>${inr(t)}</b></div>`:''}<div class="li"><div><b>Pay now</b><span>${st.raft&&st.depth!=='bare'?'Buses, stay and rafting':'Buses and stay'}${d?`, after ${inr(d)} off`:''}</span></div><b style="font-size:22px">${inr(nowSum()-d)}</b></div><div class="li" style="border:0"><div><b>Keep for the trip</b><span>Approx. Auto fares${st.depth==='bare'?'':' and food'} can vary a little</span></div><b>${laterTxt()}</b></div>`;
+    $('#ol').innerHTML=offers.map((o,i)=>{const v=o.v();return o.ok&&!o.ok()?'':`<button type="button" class="off${i===st.coupon?' on':''}${v?'':' no'}" data-o="${i}"><span class="rd"></span><span><code>${o.code}</code>${i===b?'<span class="best">Best for this trip</span>':''}<span class="small" style="display:block">${v?o.t:'Not valid: no activity in this plan'}</span></span><span class="sv">${v?'−'+inr(v):''}</span></button>`;}).join('');
+    $('#sum').innerHTML=`<div class="li"><div>All-in price${N()>1?` for ${N()}`:''}<span>${N()>1?inr(c.total/N())+' each. ':''}Counts trip spending from ${inr(later())}</span></div><b>${inr(c.total)}</b></div>${d?`<div class="li save"><div>${offers[st.coupon].code}</div><b>−${inr(d)}</b></div><div class="li"><div>All-in after offer</div><b>${inr(t)}</b></div>`:''}<div class="li"><div><b>Pay now</b><span>${st.raft&&st.depth!=='bare'?'Buses, stay and rafting':'Buses and stay'}${d?`, after ${inr(d)} off`:''}</span></div><b style="font-size:22px">${inr(nowSum()-d)}</b></div><div class="li" style="border:0"><div><b>Keep for the trip</b><span>Approx. ${N()>1?`For ${N()===2?'both':'all '+N()} of you. `:''}Auto fares${st.depth==='bare'?'':' and food'} can vary a little</span></div><b>${laterTxt()}</b></div>`;
     $('#pay').textContent=`Pay ${inr(nowSum()-d)} now and book`;
     $('#ol').querySelectorAll('[data-o]').forEach(x=>x.onclick=()=>{const i=+x.dataset.o;if(!offers[i].v())return toast('That offer needs an activity in the plan.');st.coupon=st.coupon===i?-1:i;$('#cm').textContent='';draw();if(st.coupon===i&&i!==b)toast(`This saves ${inr(offers[b].v()-offers[i].v())} less than ${offers[b].code}, but it's your call.`);});
   };
@@ -564,9 +630,9 @@ function review(){
   $('#cf').onsubmit=e=>{e.preventDefault();const v=$('#cin').value.trim().toUpperCase(),m=$('#cm');if(!v)return;
     const i=offers.findIndex(o=>o.code===v);
     if(i<0){m.className='cmsg bad';m.textContent=`${v} isn't valid for this trip. Your best offer is still applied.`;return;}
-    if(!offers[i].v()){m.className='cmsg bad';m.textContent=`${v} needs an activity in the plan.`;return;}
+    if(!offers[i].v()){m.className='cmsg bad';m.textContent=offers[i].only?`${v} is only for ${offers[i].only}.`:`${v} needs an activity in the plan.`;return;}
     st.coupon=i;m.className='cmsg ok';m.textContent=`${v} applied.`;$('#cin').value='';draw();};
-  $('#bk').onclick=()=>plan();$('#pay').onclick=book;
+  $('#bk').onclick=()=>plan();$('#te').onclick=()=>editTrav(review);$('#pay').onclick=book;
 }
 async function book(){
   const r=++run,L=bookables();
@@ -576,7 +642,7 @@ async function book(){
   for(let i=0;i<L.length;i++){
     set(i,'run','Booking…');await sleep(1100);if(r!==run)return;
     if(i===si&&st.stay<3){
-      const cur=stays[st.stay],fb=st.stay===1?4:3,alt=stays[fb],d=alt.price-cur.price;
+      const cur=stays[st.stay],fb=st.stay===1?4:3,alt=stays[fb],d=sg(fb)-sg(st.stay);
       set(i,'err',st.stay===1?'Its last dorm bed went a moment ago':'Sold its last room a moment ago');
       $('#res').innerHTML=`<div class="rescue"><div class="who"><span class="dot">${I.pp}</span>Trip Agent</div><p style="margin:0 0 6px">${cur.name} sold out while we were booking. Your bus is already confirmed, and nothing else has changed.</p>
       <p style="margin:0 0 14px"><b>${alt.name}</b> is ${alt.dist}, rated well, and confirms late check-in. It's ${d>=0?inr(d)+' more':inr(-d)+' less'}.</p>
@@ -591,12 +657,12 @@ async function book(){
 }
 function done(){
   run++;hap('done');
-  go(`<div class="scr fade"><div class="pad"><div class="fin" style="position:relative;overflow:hidden"><svg viewBox="0 0 120 80" width="120" height="80" fill="none" style="position:absolute;right:8px;top:8px;color:#9cc8ff"><path d="M4 74C40 70 50 30 90 30" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 5" stroke-width="1.5"/><g transform="translate(88 14) rotate(14)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M0 12 26 0 17 26 12 15z"/><path d="M12 15 26 0"/></g></svg><span class="small" style="color:#9cc8ff">All booked</span><h2>You're going to Rishikesh</h2><p>${inr(nowSum()-disc())} paid${disc()?`, ${inr(disc())} saved with ${offers[st.coupon].code}`:''}. Keep about ${laterTxt()} for the trip. Back in Delhi Mon 4:05 am, 25 minutes before you need to be.</p>
+  go(`<div class="scr fade"><div class="pad"><div class="fin" style="position:relative;overflow:hidden"><svg viewBox="0 0 120 80" width="120" height="80" fill="none" style="position:absolute;right:8px;top:8px;color:#9cc8ff"><path d="M4 74C40 70 50 30 90 30" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 5" stroke-width="1.5"/><g transform="translate(88 14) rotate(14)" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M0 12 26 0 17 26 12 15z"/><path d="M12 15 26 0"/></g></svg><span class="small" style="color:#9cc8ff">All booked</span><h2>You're going to Rishikesh</h2><p>${inr(nowSum()-disc())} paid${disc()?`, ${inr(disc())} saved with ${offers[st.coupon].code}`:''}. Keep about ${laterTxt()} for the trip. ${N()>1?names()+' are':'You&#39;re'} back in Delhi Mon 4:05 am, 25 minutes before you need to be.</p>
   <div class="cd"><div><b>2</b><span>days</span></div><div><b>16</b><span>hours</span></div><div><b>22</b><span>min to the bus</span></div></div></div>
   <div class="note">I'll keep an eye on your bus and the weather. If something changes before Saturday, I'll suggest a fix and wait for your OK.</div>
-  ${blocks().map(x=>`<div class="li"><div>${x.ti}<span>${x.d} ${x.t}</span></div><b>${x.pr?inr(x.pr):''}</b></div>`).join('')}
+  ${blocks().map(x=>`<div class="li"><div>${x.ti}<span>${x.d} ${x.t}</span></div><b>${x.pr?inr(x.pr*N()):''}</b></div>`).join('')}
   <div style="display:grid;gap:8px;margin-top:18px"><button class="btn" id="sh">Share plan with a friend</button><button class="btn ghost" id="again">Plan another trip</button></div></div></div>`);
-  $('#sh').onclick=async()=>{const t='Rishikesh this weekend\n'+blocks().map(x=>`${x.d} ${x.t}: ${x.ti}`).join('\n')+`\nAll-in ${inr(costs().total)}`;try{await navigator.clipboard.writeText(t);toast('Plan copied. Paste it in your chat.');}catch(e){toast('Copy is blocked here, but in the app this opens share.');}};
+  $('#sh').onclick=async()=>{const t='Rishikesh this weekend\n'+blocks().map(x=>`${x.d} ${x.t}: ${x.ti}`).join('\n')+`\nTravellers: ${st.trav.map(t=>t.n).join(', ')}\nAll-in ${inr(costs().total)} per person`;try{await navigator.clipboard.writeText(t);toast('Plan copied. Paste it in your chat.');}catch(e){toast('Copy is blocked here, but in the app this opens share.');}};
   $('#again').onclick=home;
 }
 
